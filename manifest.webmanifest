@@ -1,0 +1,16 @@
+{
+  "name": "Cozinha do Ave",
+  "short_name": "Cozinha do Ave",
+  "description": "Encomendas da Cozinha do Ave",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f3ee",
+  "theme_color": "#1d4a38",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
