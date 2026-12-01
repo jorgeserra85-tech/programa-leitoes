@@ -301,7 +301,7 @@ let S={enc:[],art:null,oc:[],hr:[],ocOff:[],hrOff:[],diaTrab:'',numAnt:null,log:
 let kQ='',fdDef='';
 let MODO=(()=>{try{const o=JSON.parse(localStorage.getItem('cda_sess')||'null');return o&&o.t>Date.now()?o.m:''}catch(e){return''}})(),kF='pend',kD='',kH='',kL='';
 let BOOT=true,KPH=null;
-let PINH,PINR,PINC,PINF,tent=0,bloq=0;
+let PINH,PINR,PINC,PINF,PINB,tent=0,bloq=0;
 let DB=null,ADMIN=true,SYNC=false,wq=Promise.resolve(),pendR=false,ordMode=false;const last={enc:new Map(),art:new Map(),cfg:''},localHad={art:false};
 const SEED=()=>[{id:'a1',grupo:'Leitão',nome:'Leitão kg',un:'kg',preco:44.5},{id:'a2',grupo:'Leitão',nome:'Leitão inteiro',un:'un',preco:150,preco2:75},{id:'a3',grupo:'Leitão',nome:'Leitão cortado',un:'un',preco:150,preco2:75},{id:'a4',grupo:'Leitão',nome:'Dose leitão',un:'dose',preco:36,preco2:25},{id:'a5',grupo:'Outros',nome:'Vitela assada',un:'dose',preco:25,preco2:18},{id:'a6',grupo:'Outros',nome:'Rojões',un:'dose',preco:22,preco2:17},{id:'a7',grupo:'Outros',nome:'Lombo assado',un:'dose',preco:20.8,preco2:16},{id:'a8',grupo:'Outros',nome:'Cabrito',un:'dose',preco:36,preco2:25},{id:'a9',grupo:'Outros',nome:'Batatas',un:'dose',preco:3.4,preco2:2.1},{id:'a10',grupo:'Outros',nome:'Salada',un:'dose',preco:3.2,preco2:2.1},{id:'a11',grupo:'Outros',nome:'Bacalhau á casa',un:'dose',preco:46.9,preco2:31.5},{id:'a12',grupo:'Outros',nome:'Filetes de pescada',un:'dose',preco:24.7,preco2:18.9}];
 try{const r=JSON.parse(localStorage.getItem(K)||'{}');if(Array.isArray(r.enc))S.enc=r.enc;if(Array.isArray(r.art)){S.art=r.art;localHad.art=true}if(Array.isArray(r.oc))S.oc=r.oc;if(Array.isArray(r.hr))S.hr=r.hr;if(Array.isArray(r.ocOff))S.ocOff=r.ocOff;if(Array.isArray(r.hrOff))S.hrOff=r.hrOff;if(typeof r.diaTrab==='string')S.diaTrab=r.diaTrab;if(r.numAnt)S.numAnt=r.numAnt;if(Array.isArray(r.log))S.log=r.log}catch(e){}
@@ -329,12 +329,13 @@ const SESS_KEY='cda_sess';
 let sessExp=0;
 const lerExp=()=>{try{const o=JSON.parse(localStorage.getItem(SESS_KEY)||'null');return o&&o.m===MODO?+o.t||0:0}catch(e){return 0}};
 const sessOK=()=>Math.max(sessExp,lerExp())>Date.now();
-const calcAdmin=()=>!DB?true:MODO==='dono';
+const calcAdmin=()=>!DB?true:MODO==='dono'||MODO==='balcao';
+const DONO=()=>!DB||MODO==='dono',VERV=()=>MODO!=='balcao';
 const setModo=m=>{MODO=m;if(m){sessExp=Date.now()+(m==='dono'?8:14)*36e5;try{localStorage.setItem(SESS_KEY,JSON.stringify({m,t:sessExp}))}catch(e){}}else{sessExp=0;try{localStorage.removeItem(SESS_KEY)}catch(e){}}ADMIN=calcAdmin()};
-const MN={dono:'Dono',registo:'Registo',cozinha:'Cozinha',forno:'Forno'},MI={dono:'👑',registo:'🧾',cozinha:'🍳',forno:'🔥'};
-const pinDe=m=>({dono:PINH,registo:PINR,cozinha:PINC,forno:PINF})[m];
+const MN={dono:'Administrador',balcao:'Balcão',registo:'Registo',cozinha:'Cozinha',forno:'Forno'},MI={dono:'👑',balcao:'🛎️',registo:'🧾',cozinha:'🍳',forno:'🔥'};
+const pinDe=m=>({dono:PINH,balcao:PINB,registo:PINR,cozinha:PINC,forno:PINF})[m];
 async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cda-ave:'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;const t='cda-ave:'+p;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return'x'+(h>>>0).toString(16)}}
-const gravarPins=()=>DB.doc('cfg/pin').set({h:PINH||null,hr:PINR||null,hc:PINC||null,hf:PINF||null});
+const gravarPins=()=>DB.doc('cfg/pin').set({h:PINH||null,hb:PINB||null,hr:PINR||null,hc:PINC||null,hf:PINF||null});
 async function verDono(v){
   if(PINH===undefined)return'Sem ligação à base partilhada. Tente de novo dentro de instantes.';
   const p1=String(v.p1||'').trim();
@@ -352,10 +353,10 @@ async function verDono(v){
 async function loginTry(modo,v){
   if(PINH===undefined)return'Sem ligação à base partilhada. Tente de novo dentro de instantes.';
   const dono=modo==='dono';
-  if(!dono&&!S.diaTrab)return'O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do dono).';
+  if(!dono&&!S.diaTrab)return'O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';
   if(dono){const er=await verDono(v);if(er)return er}
   else{
-    const alvo=pinDe(modo);
+    const alvo=pinDe(modo)||(modo==='balcao'?PINH:null);
     if(alvo){
       if(Date.now()<bloq)return'Demasiadas tentativas. Espere um minuto.';
       const h=await hashPin(String(v.p1||'').trim());
@@ -372,9 +373,9 @@ function diaEntradaDlg(){
   S.enc.filter(e=>!e.rascunho&&e.data).forEach(e=>m.set(e.data,1));ocs().forEach(o=>m.set(ocData(o),1));if(S.diaTrab)m.set(S.diaTrab,1);
   const ds=[...m.keys()].sort();
   let pin='',p1='',step=1,fase='pin';
-  const lab=()=>definir?(step===1?'Escolha o PIN do dono (4 a 8 números)':'Repita o PIN'):'PIN do dono';
+  const lab=()=>definir?(step===1?'Escolha o PIN do administrador (4 a 8 números)':'Repita o PIN'):'PIN do administrador';
   const mostra=()=>{
-    d.innerHTML=`<h2>📅 Dia de trabalho</h2>${fase==='pin'?`<p class="sub" id="plab"></p><div class="pind" id="pd" aria-live="polite"></div><div class="kp">${TECLAS}</div>`:`<label>Escolha o dia<select id="dia"><option value="">Todos os dias</option>${ds.map(x=>`<option value="${x}"${S.diaTrab===x?' selected':''}>${esc(diaLbl2(x))}</option>`).join('')}</select></label><p class="sub">Todos os aparelhos trabalham neste dia. "Todos os dias" só funciona no modo dono.</p>`}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button>${fase==='dia'?'<button type="button" class="pri" id="sv">Guardar</button>':''}</div>`;
+    d.innerHTML=`<h2>📅 Dia de trabalho</h2>${fase==='pin'?`<p class="sub" id="plab"></p><div class="pind" id="pd" aria-live="polite"></div><div class="kp">${TECLAS}</div>`:`<label>Escolha o dia<select id="dia"><option value="">Todos os dias</option>${ds.map(x=>`<option value="${x}"${S.diaTrab===x?' selected':''}>${esc(diaLbl2(x))}</option>`).join('')}</select></label><p class="sub">Todos os aparelhos trabalham neste dia. "Todos os dias" só funciona no modo administrador.</p>`}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button>${fase==='dia'?'<button type="button" class="pri" id="sv">Guardar</button>':''}</div>`;
     if(!d.open)d.showModal();
     d.querySelector('#cx').onclick=()=>d.close();
     const fe=d.querySelector('#fe'),pd=d.querySelector('#pd'),plab=d.querySelector('#plab');
@@ -394,10 +395,10 @@ function diaEntradaDlg(){
 function entrarDlg(modo){
   if(PINH===undefined){aviso='Sem ligação à base partilhada. Tente de novo dentro de instantes.';render();return}
   const d=document.getElementById('dlg'),dono=modo==='dono';
-  if(!dono&&!S.diaTrab){aviso='O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do dono).';render();return}
-  const definir=dono&&!PINH,pede=dono||!!pinDe(modo);
+  if(!dono&&!S.diaTrab){aviso='O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';render();return}
+  const definir=dono&&!PINH,pede=dono||modo==='balcao'||!!pinDe(modo);
   let pin='',p1='',step=1;
-  const lab=()=>definir?(step===1?'Escolha o PIN do dono (4 a 8 números)':'Repita o PIN'):(dono?'PIN do dono':'PIN do '+MN[modo].toLowerCase()+' (ou do dono)');
+  const lab=()=>definir?(step===1?'Escolha o PIN do administrador (4 a 8 números)':'Repita o PIN'):(dono||(modo==='balcao'&&!PINB)?'PIN do administrador':'PIN do '+MN[modo].toLowerCase()+' (ou do administrador)');
   d.innerHTML=`<h2>${MI[modo]} Modo ${MN[modo].toLowerCase()}</h2><p class="sub">Dia de trabalho: <b>${S.diaTrab?esc(diaLbl2(S.diaTrab)):'todos os dias'}</b></p>${pede?`<p class="sub" id="plab" style="margin:12px 0 0"></p><div class="pind" id="pd" aria-live="polite"></div><div class="kp">${TECLAS}</div>`:''}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button>${pede?'':'<button type="button" class="pri" id="go">Entrar</button>'}</div>`;
   d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
@@ -416,25 +417,25 @@ function entrarDlg(modo){
   const go=d.querySelector('#go');if(go)go.onclick=entrar;
 }
 function pinsDlg(){
-  if(!ADMIN||!DB)return;
+  if(!DONO()||!DB)return;
   const d=document.getElementById('dlg');
   const campo=(n,l)=>`<label>${l}<input name="${n}" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="vazio = manter"></label>`;
   const rm=(n,t,on)=>on?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:4px"><input type="checkbox" name="${n}" style="width:20px;height:20px;margin:0">Tirar o PIN do ${t}</label>`:'';
-  d.innerHTML=`<form id="f"><h2>🔑 PINs</h2><p class="sub">Cada modo tem o seu PIN e o PIN do dono abre todos. Um modo sem PIN entra livremente.</p>${campo('pd','PIN do dono')}${campo('pr','PIN do registo')}${rm('xr','registo',!!PINR)}${campo('pc','PIN da cozinha')}${rm('xc','cozinha',!!PINC)}${campo('pf','PIN do forno')}${rm('xf','forno',!!PINF)}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Guardar</button></div></form>`;
+  d.innerHTML=`<form id="f"><h2>🔑 PINs</h2><p class="sub">Cada modo tem o seu PIN e o PIN do administrador abre todos. Um modo sem PIN entra livremente.</p>${campo('pd','PIN do administrador')}${campo('pb','PIN do balcão')}${rm('xb','balcão (passa a usar o do administrador)',!!PINB)}${campo('pr','PIN do registo')}${rm('xr','registo',!!PINR)}${campo('pc','PIN da cozinha')}${rm('xc','cozinha',!!PINC)}${campo('pf','PIN do forno')}${rm('xf','forno',!!PINF)}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Guardar</button></div></form>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();
   d.querySelector('#f').onsubmit=async ev=>{ev.preventDefault();
     const v=Object.fromEntries(new FormData(ev.target)),ok=/^\d{4,8}$/,fe=d.querySelector('#fe');
-    for(const k of['pd','pr','pc','pf'])if(v[k]&&!ok.test(String(v[k]).trim())){fe.textContent='Os PIN têm 4 a 8 números.';return}
-    const n={H:PINH,R:PINR,C:PINC,F:PINF};
+    for(const k of['pd','pb','pr','pc','pf'])if(v[k]&&!ok.test(String(v[k]).trim())){fe.textContent='Os PIN têm 4 a 8 números.';return}
+    const n={H:PINH,B:PINB,R:PINR,C:PINC,F:PINF};if(v.pb)n.B=await hashPin(v.pb.trim());if(v.xb)n.B=null;
     if(v.pd)n.H=await hashPin(v.pd.trim());if(v.pr)n.R=await hashPin(v.pr.trim());if(v.pc)n.C=await hashPin(v.pc.trim());if(v.pf)n.F=await hashPin(v.pf.trim());
     if(v.xr)n.R=null;if(v.xc)n.C=null;if(v.xf)n.F=null;
-    try{PINH=n.H;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
+    try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span>Modo ${MN[m].toLowerCase()}</button>`;
-  return `<div class="wrapI"><div class="card ticket"><h2>1. Dia de trabalho</h2><p style="margin:2px 0 10px;font-size:18px"><b>${dia?esc(dia):'ainda não definido'}</b></p><button data-a="dia" style="width:100%;min-height:52px;font-size:17px">📅 ${dia?'Alterar o dia':'Definir o dia'} (PIN do dono)</button></div><div class="card"><h2>2. Escolha o modo</h2><div class="modos">${['dono','registo','cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:12px 0 0">Cada modo tem o seu PIN. O PIN do dono abre todos.</p></div></div>`;
+  return `<div class="wrapI"><div class="card ticket"><h2>1. Dia de trabalho</h2><p style="margin:2px 0 10px;font-size:18px"><b>${dia?esc(dia):'ainda não definido'}</b></p><button data-a="dia" style="width:100%;min-height:52px;font-size:17px">📅 ${dia?'Alterar o dia':'Definir o dia'} (PIN do administrador)</button></div><div class="card"><h2>2. Escolha o modo</h2><div class="modos">${['dono','balcao','registo','cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:12px 0 0">Cada modo tem o seu PIN. O PIN do administrador abre todos.</p></div></div>`;
 }
 function wErr(err){const c=err&&err.code;if(wErr.t)return;wErr.t=1;setTimeout(()=>{wErr.t=0},4000);
   aviso=c==='invalid_argument'?'Não tem permissão para guardar alterações. Peça ao dono da página para o convidar como Colaborador.':c==='quota_exceeded'?'A base de dados está cheia. Apague encomendas antigas.':'Não foi possível guardar na base partilhada. Tente de novo.';render()}
@@ -471,7 +472,7 @@ async function iniciarSync(){
   try{DB=window.claude&&await claude.use('db')}catch(e){DB=null}
   if(!DB){BOOT=false;render();return}
   ADMIN=calcAdmin();
-  DB.doc('cfg/pin').onSnapshot(sn=>{const d=sn.exists?sn.data():{};PINH=d.h||null;PINR=d.hr||null;PINC=d.hc||null;PINF=d.hf||null;BOOT=false;ADMIN=calcAdmin();softRender()},()=>{BOOT=false;render()});
+  DB.doc('cfg/pin').onSnapshot(sn=>{const d=sn.exists?sn.data():{};PINH=d.h||null;PINR=d.hr||null;PINC=d.hc||null;PINF=d.hf||null;PINB=d.hb||null;BOOT=false;ADMIN=calcAdmin();softRender()},()=>{BOOT=false;render()});
   setTimeout(()=>{if(BOOT){BOOT=false;render()}},7000);
   render();
   const got={enc:0,art:0,cfg:0},tem={enc:S.enc.some(e=>!e.rascunho),art:true};
@@ -569,7 +570,7 @@ function listaEnc(){
 }
 
 function descDlg(){
-  if(!ADMIN)return;
+  if(!DONO())return;
   const e=S.enc.find(x=>x.id===open),d=document.getElementById('dlg'),sb=sub(e);
   if(!sb){aviso='Junte primeiro os artigos para aplicar um desconto.';render();return}
   d.innerHTML=`<form id="f"><h2>Desconto</h2><p class="sub">Total antes do desconto: ${eur(sb)}</p><label>Valor do desconto (€)<input name="v" inputmode="decimal" placeholder="ex.: 5" value="${e.desconto?un(e.desconto):''}" autocomplete="off"></label><p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row" style="flex-wrap:wrap"><button type="button" class="ghost" id="cx">Cancelar</button>${e.desconto>0?'<button type="button" class="danger" id="rm">Remover</button>':''}<button class="pri">Aplicar</button></div></form>`;
@@ -911,7 +912,7 @@ const r2=n=>Math.round(n*100)/100;
 const saldoOrd=e=>r2((e.divida||0)-(e.dividaPag||[]).reduce((a,p)=>a+p.v,0));
 function contasMap(){const m=new Map();S.enc.filter(e=>!e.rascunho&&e.divida>0).forEach(e=>{const rem=saldoOrd(e);if(rem<=0.004)return;const k=norm(e.cliente);if(!m.has(k))m.set(k,{k,nome:e.cliente,ords:[],saldo:0});const c=m.get(k);c.ords.push(e);c.saldo=r2(c.saldo+rem)});return m}
 function caixaDlg(dia){
-  if(!ADMIN)return;
+  if(!DONO())return;
   const ds=[...new Set(S.enc.filter(e=>!e.rascunho&&e.data).map(e=>e.data))].sort();
   if(!dia||!ds.includes(dia))dia=(fd&&ds.includes(fd))?fd:(S.diaTrab&&ds.includes(S.diaTrab))?S.diaTrab:ds[ds.length-1]||'';
   const L=S.enc.filter(e=>!e.rascunho&&e.data===dia),rec={dinheiro:0,mb:0,mbway:0};let semM=0,nSemM=0;
@@ -982,16 +983,51 @@ function receberConta(c){
 function contaDlg(k){
   const c=contasMap().get(k),d=document.getElementById('dlg');
   if(!c){contasDlg();return}
-  d.innerHTML=`<h2>📒 ${esc(c.nome)}</h2><div class="st"><span>Em dívida</span><b style="color:var(--red)">${eur(c.saldo)}</b></div>${c.ords.sort((a,b)=>a.data.localeCompare(b.data)).map(e=>`<div class="it"><div class="grow"><b>${esc(dataTxt(e))}</b><span class="sub">Total ${eur(tot(e))} · dívida ${eur(e.divida)}${(e.dividaPag||[]).length?' · pago '+eur(r2(e.divida-saldoOrd(e))):''}</span></div><b>${eur(saldoOrd(e))}</b></div>`).join('')}<div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button><button class="pri" id="rc">💶 Receber</button></div>`;
+  d.innerHTML=`<h2>📒 ${esc(c.nome)}</h2><div class="st"><span>Em dívida</span><b style="color:var(--red)">${eur(c.saldo)}</b></div>${c.ords.sort((a,b)=>a.data.localeCompare(b.data)).map(e=>`<div class="it"><div class="grow"><b>${esc(dataTxt(e))}</b><span class="sub">Total ${eur(tot(e))} · dívida ${eur(e.divida)}${(e.dividaPag||[]).length?' · pago '+eur(r2(e.divida-saldoOrd(e))):''}</span></div><b>${eur(saldoOrd(e))}</b></div>`).join('')}<div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button><button id="ic">🧾 Imprimir conta</button><button class="pri" id="rc">💶 Receber</button></div><p class="sub" id="icm" style="margin:6px 0 0"></p>`;
   d.querySelector('#cx').onclick=()=>contasDlg();
   d.querySelector('#rc').onclick=()=>{d.close();receberConta(c)};
+  d.querySelector('#ic').onclick=ev=>imprimirConta(k,ev.currentTarget);
+}
+function pdfConta(c){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const W=80,M=4,CW=W-2*M,d0=new Date(),st=d0.toLocaleDateString('pt-PT')+' '+d0.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+  const ords=[...c.ords].sort((a,b)=>(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')));
+  const draw=doc=>{
+    let y=8;const F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)};doc.setTextColor(0);
+    const C=(t,z,b)=>{F(b,z);doc.splitTextToSize(String(t),CW).forEach(x=>{doc.text(x,W/2,y,{align:'center'});y+=z*0.42});y+=1};
+    const LR=(l,r,z,b)=>{F(b,z);const rw=r?doc.getTextWidth(String(r))+2:0;doc.splitTextToSize(String(l),CW-rw).forEach((x,k)=>{doc.text(x,M,y);if(!k&&r)doc.text(String(r),W-M,y,{align:'right'});y+=z*0.42+0.7})};
+    const linha=tr=>{doc.setLineWidth(tr?0.3:0.5);if(tr)doc.setLineDashPattern([1.2,1.2],0);doc.line(M,y,W-M,y);if(tr)doc.setLineDashPattern([],0);y+=5};
+    C('COZINHA DO AVE',14,1);C('CONTA CORRENTE',9,0);y+=1;C(c.nome||'Cliente',13,1);C(st,8,0);y+=1;linha();
+    ords.forEach(e=>{
+      LR(fmtD(e.data)+(e.hora?'  '+e.hora:'')+(e.num?'  Nº '+e.num:''),e.ocn||ocNome(e.oc)||'',9,1);
+      (e.itens||[]).forEach(i=>LR(qtxt(i)+'  '+nm(i),pr(i),9,0));
+      if(e.desconto>0)LR('Desconto','- '+eurP(Math.min(e.desconto,sub(e))),8,0);
+      LR('Total da encomenda',eurP(tot(e)),9,1);
+      const pagoJa=r2(tot(e)-(e.divida||0));if(pagoJa>0.004)LR('Pago na altura','- '+eurP(pagoJa),8,0);
+      (e.dividaPag||[]).forEach(p=>LR('Pago '+new Date(p.t).toLocaleDateString('pt-PT')+(MET[p.m]?' ('+MET[p.m][1]+')':''),'- '+eurP(p.v),8,0));
+      LR('Em dívida',eurP(saldoOrd(e)),10,1);
+      y+=1;linha(1)});
+    F(1,13);doc.text('TOTAL EM DÍVIDA',M,y);doc.text(eurP(c.saldo),W-M,y,{align:'right'});y+=8;
+    C('Obrigado pela preferência!',8,0);
+    return y+10};
+  const t=new J({unit:'mm',format:[W,5000]}),h=draw(t);
+  const doc=new J({unit:'mm',format:[W,Math.min(Math.max(h,60),5000)]});draw(doc);return doc;
+}
+function imprimirConta(k,btn){
+  const c=contasMap().get(k);if(!c)return;
+  const doc=pdfConta(c),msg=t=>{const m=document.getElementById('icm');if(m)m.textContent=t;else{aviso=t;render()}};
+  if(!doc){msg('Não foi possível preparar a conta (verifique a internet).');return}
+  if(btn)btn.disabled=true;
+  imprimirDoc(doc).then(async ok=>{if(btn)btn.disabled=false;if(ok)return;
+    try{const dl=window.claude&&await claude.use('downloads');if(dl){await dl.save({filename:'conta-'+(norm(c.nome).replace(/[^a-z0-9]+/g,'-')||'cliente')+'.pdf',data:doc.output('blob')});msg('A conta foi guardada em PDF. Abra o ficheiro para imprimir.')}}catch(e){msg('Não foi possível imprimir.')}});
 }
 function contasDlg(){
   const d=document.getElementById('dlg'),m=[...contasMap().values()].sort((a,b)=>b.saldo-a.saldo),tot2=r2(m.reduce((a,c)=>a+c.saldo,0));
-  d.innerHTML=`<h2>💳 Contas correntes</h2><div class="st"><span>Total em dívida</span><b style="color:var(--red)">${eur(tot2)}</b></div>`+(m.length?m.map(c=>`<div class="it" data-c="${esc(c.k)}" style="cursor:pointer"><div class="grow"><b>${esc(c.nome)}</b><span class="sub">${c.ords.length} encomenda${c.ords.length===1?'':'s'}</span></div><b style="color:var(--red)">${eur(c.saldo)}</b></div>`).join(''):'<div class="empty">Ninguém tem dívidas. 🎉</div>')+`<div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
+  d.innerHTML=`<h2>💳 Contas correntes</h2>${VERV()?`<div class="st"><span>Total em dívida</span><b style="color:var(--red)">${eur(tot2)}</b></div>`:'<p class="sub">Toque num cliente para ver a conta.</p>'}`+(m.length?m.map(c=>`<div class="it" data-c="${esc(c.k)}" style="cursor:pointer"><div class="grow"><b>${esc(c.nome)}</b><span class="sub">${c.ords.length} encomenda${c.ords.length===1?'':'s'}</span></div><b style="color:var(--red)">${eur(c.saldo)}</b><button class="sq" data-pc="${esc(c.k)}" aria-label="Imprimir a conta de ${esc(c.nome)}" title="Imprimir conta (80 mm)" style="margin-left:6px">🧾</button></div>`).join(''):'<div class="empty">Ninguém tem dívidas. 🎉</div>')+`<div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
   if(!d.open)d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
   d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>contaDlg(b.dataset.c));
+  d.querySelectorAll('[data-pc]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();imprimirConta(b.dataset.pc,b)});
 }
 function diaTrabDlg(){
   if(!ADMIN)return;
@@ -1360,11 +1396,11 @@ function vEnc(){
   const dps=dupNums(),cm=contasMap(),nDev=cm.size,vDev=r2([...cm.values()].reduce((a,c)=>a+c.saldo,0));
   const cA=ED.filter(e=>e.estado!=='Paga').length,cP=ED.length-cA,nf=(fh?1:0)+(fl?1:0)+(ord!=='hora'?1:0);
   const stc=(l2,v,c)=>`<div class="stc ${c||''}"><small>${l2}</small><b>${v}</b></div>`;
-  let h=`<div class="stats-strip">${ADMIN?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:(dayT?stc('📅 Dia de trabalho',esc(diaLbl2(dayT))):'')}${ADMIN?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${ADMIN&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas (${nDev})</small><b>${eur(vDev)}</b></button>`:''}</div>`;
+  let h=`<div class="stats-strip">${ADMIN?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:(dayT?stc('📅 Dia de trabalho',esc(diaLbl2(dayT))):'')}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${ADMIN&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}</div>`;
   h+=`<div class="seg cs">${sg([['abertas','Em aberto <span class="cnt">'+cA+'</span>'],['pagas','Pagas <span class="cnt">'+cP+'</span>'],['todas','Todas <span class="cnt">'+ED.length+'</span>']],'flt',flt)}</div>`;
   h+=`<div class="srow"><label class="search"><input id="q" type="search" placeholder="Pesquisar…" title="Pesquisar por cliente, nº ou artigo" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar encomendas"></label><select id="fd" class="fdsel" aria-label="Dia"><option value="">Todos os dias</option>${ds.map(d=>`<option value="${d}"${fd===d?' selected':''}>${esc(diaLbl2(d))}</option>`).join('')}</select><button class="fbtn${fOpen||nf?' on':''}" data-a="fOpen" aria-label="Mais filtros" aria-expanded="${fOpen}">⚙︎${nf?'<span class="cnt">'+nf+'</span>':''}</button></div>`;
   if(fOpen)h+=`<div class="card fpanel"><label>Hora<select id="fh"><option value="">Todas as horas</option>${hs.map(x=>`<option${fh===x?' selected':''}>${x}</option>`).join('')}${sem?`<option value="__sem"${fh==='__sem'?' selected':''}>Sem hora</option>`:''}${ADMIN?'<option value="__del">− Eliminar hora…</option>':''}</select></label><label>Leitão<select id="fl">${[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']].map(([k,t])=>`<option value="${k}"${fl===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Ordenar<div class="seg cs" role="group" aria-label="Ordenar">${sg([['hora','Por hora'],['az','A–Z']],'ord',ord)}</div></label>${nf?'<div class="fx2"><span class="sub">'+nf+' filtro'+(nf>1?'s':'')+' ativo'+(nf>1?'s':'')+'</span><button class="mini" data-a="fClear">Limpar filtros</button></div>':''}</div>`;
-  h+=`<div class="tools">${ADMIN?'<button data-a="numMenu">🔢 Numerar</button><button data-a="listaImp">🖨️ Imprimir</button>':''}<button data-a="mapa">📊 Mapa</button><button data-a="contas">💳 Contas${nDev?'<span class="cnt">'+nDev+'</span>':''}</button>${ADMIN?'<button data-a="caixa">💰 Caixa</button>':''}</div>`;
+  h+=`<div class="tools">${ADMIN?'<button data-a="numMenu">🔢 Numerar</button><button data-a="listaImp">🖨️ Imprimir</button>':''}<button data-a="mapa">📊 Mapa</button><button data-a="contas">💳 Contas${nDev?'<span class="cnt">'+nDev+'</span>':''}</button>${DONO()?'<button data-a="caixa">💰 Caixa</button>':''}</div>`;
   if(ADMIN&&dps.length)h+=`<div class="cr"><button class="mini" data-a="corrigirNums" style="flex:1;border-color:var(--red);color:var(--red)">⚠️ Corrigir números repetidos (${dps.map(([n])=>n).join(', ')})</button></div>`;
   if(!l.length)return h+`<div class="card empty">${ENC.length?(q||nf?'Nenhuma encomenda encontrada.<br><button data-a="fClear">Limpar pesquisa e filtros</button>':'Nenhuma encomenda nesta lista.'):'Ainda não há encomendas.<br><button class="pri" data-a="tab" data-i="reg">＋ Registar encomenda</button>'}</div>`;
   const grp=ord==='hora',all=!!fl;
@@ -1372,7 +1408,7 @@ function vEnc(){
     return `<button class="mesa orow ${e.estado}${e.chegou&&P!=='pronta'?' chegou':''}${P==='pronta'&&e.estado!=='Paga'?' pronta':''}${all?' all':''}" data-a="opcoes" data-i="${e.id}"><span class="l1">${e.num?`<span class="nb">${e.num}</span>`:''}<b>${esc(e.cliente||'Sem nome')}</b><span class="tot">${eur(tot(e))}</span></span>${grp?'':`<span class="sub">${esc(dataTxt(e))}</span>`}<span class="its">${n?(e.itens||[]).map(i=>`${esc(qtxt(i))} ${uD(nm(i))}`).join('<i> · </i>'):`<i>${esc(e.desc||'Sem artigos')}</i>`}</span>${e.desc&&n?`<span class="sub">📝 ${esc(e.desc)}</span>`:''}<span class="bdgs"><span class="badge ${e.estado==='Paga'?'good':e.estado==='Entregue'?'warn':''}">${e.estado}</span>${pBadge(e)}${e.pagoAnt&&e.estado!=='Paga'?'<span class="badge good">💶 Antecipado</span>':''}${e.divida>0&&saldoOrd(e)>0.004?'<span class="badge low">📒 A dever '+eur(saldoOrd(e))+'</span>':''}${e.chegou?'<span class="badge low">🚶 Chegou</span>':''}${e.num&&!temLeitao(e)?'<span class="badge"><u>sem leitão</u></span>':''}</span></button>`};
   if(!grp)return h+`<div class="olist">${l.map(card).join('')}</div>`;
   const G=new Map();l.forEach(e=>{const g=e.data+'|'+(e.hora||'');if(!G.has(g))G.set(g,[]);G.get(g).push(e)});
-  G.forEach((L,g)=>{const[d,hr]=g.split('|'),t=r2(L.reduce((a,e)=>a+tot(e),0));h+=`<div class="ghd"><span>${hr||'Sem hora'}</span><small>${fd?'':esc(diaLbl2(d))+' · '}${L.length} encomenda${L.length>1?'s':''}${ADMIN?' · '+eur(t):''}</small></div><div class="olist">${L.map(card).join('')}</div>`});
+  G.forEach((L,g)=>{const[d,hr]=g.split('|'),t=r2(L.reduce((a,e)=>a+tot(e),0));h+=`<div class="ghd"><span>${hr||'Sem hora'}</span><small>${fd?'':esc(diaLbl2(d))+' · '}${L.length} encomenda${L.length>1?'s':''}${ADMIN&&VERV()?' · '+eur(t):''}</small></div><div class="olist">${L.map(card).join('')}</div>`});
   return h;
 }
 
@@ -1398,7 +1434,7 @@ function vMesa(){
   const chip=a=>`<button data-a="add" data-i="${a.id}" data-n="${esc(norm(a.nome+' '+a.grupo))}">${esc(a.nome)}<br><span class="sub">${a.un==='kg'?(a.preco?eur(a.preco)+'/kg':'sem preço'):([a.preco&&eur(a.preco),a.preco2&&'1/2 '+eur(a.preco2),a.preco4&&'1/4 '+eur(a.preco4)].filter(Boolean).join(' · ')||'sem preço')}</span></button>`;
   const topo=reg?`<div class="bar"><h2 style="flex:1;align-self:center">Nova encomenda</h2><button data-a="cancReg">Cancelar</button></div>`:`<div class="bar"><button data-a="voltar" style="flex:1">← Encomendas</button></div>`;
   const cab=`<div class="card ticket${pst(e)==='pronta'&&e.estado!=='Paga'?' kok':''}"><input class="nm" placeholder="Nome do cliente" value="${esc(e.cliente)}" aria-label="Nome do cliente" autocomplete="off" autocapitalize="words" enterkeyhint="done"><div class="ctl" style="flex-wrap:wrap"><select class="oc" aria-label="Ocasião" style="flex:2;min-width:150px"><option value="">Escolher ocasião</option>${ocs().map(o=>`<option value="${o.id}"${e.oc===o.id?' selected':''}>${esc(o.nome)}</option>`).join('')}<option value="__nova">+ Criar outra…</option>${ADMIN?'<option value="__del">− Eliminar ocasião…</option>':''}</select><select class="hr" aria-label="Hora" style="flex:1;min-width:112px"><option value="">Hora</option>${horas(e.hora).map(h=>`<option${e.hora===h?' selected':''}>${h}</option>`).join('')}<option value="__agora">🕒 Agora</option><option value="__nova">+ Criar nova hora…</option>${ADMIN?'<option value="__del">− Eliminar hora…</option>':''}</select></div></div>`;
-  const pedidos=`<div class="card" id="ped"><h3>Artigos pedidos${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3>`+(it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><span class="sub" style="flex:1">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span><button class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub">Ainda sem artigos. Escolha ${innerWidth>=900?'ao lado':'abaixo'} o que o cliente pediu.</p>`)+`${e.desconto>0?`<div class="st"><span>Subtotal</span><b>${eur(sub(e))}</b></div><div class="st"><span>Desconto</span><b style="color:var(--red)">− ${eur(Math.min(e.desconto,sub(e)))}</b></div>`:''}<div class="st"><span>Total</span><b style="font-size:24px">${eur(tot(e))}</b></div>${ADMIN?`<div class="row" style="justify-content:flex-start;margin-top:8px"><button data-a="desconto">${e.desconto>0?'Alterar desconto':'Desconto (€)'}</button></div>`:''}</div>`;
+  const pedidos=`<div class="card" id="ped"><h3>Artigos pedidos${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3>`+(it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><span class="sub" style="flex:1">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span><button class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub">Ainda sem artigos. Escolha ${innerWidth>=900?'ao lado':'abaixo'} o que o cliente pediu.</p>`)+`${e.desconto>0?`<div class="st"><span>Subtotal</span><b>${eur(sub(e))}</b></div><div class="st"><span>Desconto</span><b style="color:var(--red)">− ${eur(Math.min(e.desconto,sub(e)))}</b></div>`:''}<div class="st"><span>Total</span><b style="font-size:24px">${eur(tot(e))}</b></div>${DONO()?`<div class="row" style="justify-content:flex-start;margin-top:8px"><button data-a="desconto">${e.desconto>0?'Alterar desconto':'Desconto (€)'}</button></div>`:''}</div>`;
   const mini=lim?'':`<div class="mped"><div class="mph"><button type="button" class="mpl" data-ir="ped" aria-label="Ver artigos pedidos">🧾 <b>${it.length}</b> artigo${it.length===1?'':'s'}</button><b class="mpt">${eur(tot(e))}</b><button type="button" class="mps" data-ir="pesq" aria-label="Procurar artigo">🔍 Procurar</button></div><div class="mpc">${it.length?[...it].reverse().map(i=>`<span data-ir="ped">${esc(qtxt(i))} ${uD(nm(i))}</span>`).join(''):'<i class="sub">Ainda sem artigos.</i>'}</div></div>`;
   const barra=`<div class="fabar"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div>${reg?`<button class="pri" data-a="regOk" style="width:100%;min-height:52px;font-size:18px">Registar encomenda</button>`:`<button class="pri" data-a="confirmar" style="width:100%;min-height:52px;font-size:18px">Confirmar</button>`}</div>`;
   const picker=`<div class="card picker"><h3>Juntar artigo</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="gjump">${(fq.length?['⭐ Mais pedidos']:[]).concat(gr).map(g=>`<button type="button" data-jump="${esc(g)}">${esc(g)}</button>`).join('')}</div>`+(fq.length?`<div class="pg fav" data-g="⭐ Mais pedidos"><p class="sub gt">⭐ Mais pedidos</p><div class="chips">${fq.map(chip).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="chips">${S.art.filter(a=>a.grupo===g).map(chip).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${ADMIN?'<button data-a="novoArtEnc">+ Novo artigo</button>':''}<button data-a="ocasional">+ Artigo ocasional</button></div></div>`;
@@ -1458,7 +1494,7 @@ const bkMark=()=>{try{localStorage.setItem('cda_lastbk',String(Date.now()))}catc
 let MSG=[],msgRef=null,msgInit=false,mtT=0;
 const msgLidas=()=>{try{return new Set(JSON.parse(localStorage.getItem('cda_msgread')||'[]'))}catch(e){return new Set()}};
 const msgLer=ids=>{const q=msgLidas();ids.forEach(i=>q.add(i));try{localStorage.setItem('cda_msgread',JSON.stringify([...q].slice(-300)))}catch(e){}};
-const paraMim=m=>m.de!==MODO&&(m.para==='todos'||m.para===MODO||(ADMIN&&m.para==='dono'));
+const paraMim=m=>m.de!==MODO&&(m.para==='todos'||m.para===MODO||(DONO()&&m.para==='dono'));
 const msgNovas=()=>{const q=msgLidas(),lim=Date.now()-12*36e5;return MSG.filter(m=>paraMim(m)&&m.t>lim&&!q.has(m.id))};
 const msgBtn=()=>{if(!DB||!MODO)return'';const n=msgNovas().length;return`<button data-a="msg" aria-label="Mensagens">💬${n?`<b class="bdg">${n}</b>`:''}</button>`};
 function msgOnSnap(sn){
@@ -1472,12 +1508,12 @@ function msgOnSnap(sn){
 function msgDlg(){
   if(!DB||!MODO)return;
   const d=document.getElementById('dlg'),mt=document.getElementById('mt');if(mt)mt.hidden=true;
-  const dest=['todos','dono','registo','cozinha','forno'].filter(x=>x!==MODO);
+  const dest=['todos','dono','balcao','registo','cozinha','forno'].filter(x=>x!==MODO);
   const lbl=x=>x==='todos'?'👥 Todos':(MI[x]+' '+MN[x]);
   const rap=['Cliente chegou','Falta leitão','Falta cozinha','Pronto a sair','Preciso de ajuda','Ok'];
   d.innerHTML=`<h2>💬 Mensagens</h2><div id="ml" aria-live="polite"></div><div class="cr" style="margin-top:8px"><select id="mp" style="max-width:44%">${dest.map(x=>`<option value="${x}">${lbl(x)}</option>`).join('')}</select><input id="mx" maxlength="140" placeholder="Escreva a mensagem" autocomplete="off"></div><div class="ktags" style="margin:6px 0 0">${rap.map(x=>`<button type="button" class="mini" data-q="${x}">${x}</button>`).join('')}</div><p class="sub" id="me" style="min-height:1.3em;margin:6px 0 0;color:var(--red)"></p><div class="row" style="flex-wrap:wrap">${ADMIN&&MSG.length?'<button class="danger" id="lm">Limpar</button>':''}<button class="ghost" id="cx">Fechar</button><button class="pri" id="sd">Enviar</button></div>`;
   const ml=d.querySelector('#ml'),mx=d.querySelector('#mx'),mp=d.querySelector('#mp'),me=d.querySelector('#me');
-  const ver=m=>m.de===MODO||m.para==='todos'||m.para===MODO||ADMIN;
+  const ver=m=>m.de===MODO||m.para==='todos'||m.para===MODO||DONO();
   const pinta=()=>{const l=MSG.filter(ver).slice(-60);
     ml.innerHTML=l.length?l.map(m=>{const dt=new Date(m.t),h=dt.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});return`<div class="mb${m.de===MODO?' me':''}"><small>${esc(MN[m.de]||m.de)} → ${m.para==='todos'?'todos':esc(MN[m.para]||m.para)} · ${h}</small>${esc(m.x)}</div>`}).join(''):'<div class="empty">Ainda não há mensagens.</div>';
     ml.scrollTop=ml.scrollHeight;msgLer(MSG.filter(paraMim).map(m=>m.id))};
@@ -1579,7 +1615,7 @@ function bkBan(){
   return`<div class="card" style="border-color:var(--sun);display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px"><span style="font-size:15px">💾 ${txt}</span><button class="pri mini" data-a="bk">Fazer agora</button></div>`;
 }
 function histDlg(){
-  if(!ADMIN)return;
+  if(!DONO())return;
   const d=document.getElementById('dlg'),l=[...(S.log||[])].reverse();
   d.innerHTML=`<h2>📜 Histórico</h2><p class="sub">Últimas ações importantes: encomendas eliminadas, voltar a pendente e cópias restauradas.</p>`+(l.length?l.map(x=>{const dt=new Date(x.t);return`<div class="it"><div class="grow"><b style="font-weight:600">${esc(x.x)}</b><span class="sub">${dt.toLocaleDateString('pt-PT')} ${dt.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} · ${esc(MN[x.m]||x.m||'')}</span></div></div>`}).join(''):'<div class="empty">Ainda não há registos.</div>')+`<div class="row"><button class="pri" id="cx">Fechar</button></div>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();
@@ -1721,9 +1757,11 @@ function cmdAcoes(){
   if(!emKit()){add('＋','Nova encomenda',()=>ACT.tab('reg'),'N');add('🍖','Encomendas',()=>ACT.tab('enc'))}
   if(ADMIN&&!emKit())add('🏷️','Artigos e preços',()=>ACT.tab('art'));
   if(!emKit()){add('📊','Mapa de produção',()=>ACT.mapa());add('💳','Contas e dívidas',()=>ACT.contas())}
-  if(ADMIN){add('💰','Caixa do dia',()=>ACT.caixa());add('🖨️','Imprimir / PDF das encomendas',()=>ACT.listaImp());add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab());add('📜','Histórico de alterações',()=>ACT.hist())}
+  if(DONO())add('💰','Caixa do dia',()=>ACT.caixa());
+  if(ADMIN){add('🖨️','Imprimir / PDF das encomendas',()=>ACT.listaImp());add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab())}
+  if(DONO())add('📜','Histórico de alterações',()=>ACT.hist());
   if(!emKit())add('💾','Cópia de segurança',()=>ACT.bk());
-  if(DB&&ADMIN)add('🔑','PINs dos modos',()=>ACT.pins());
+  if(DB&&DONO())add('🔑','PINs dos modos',()=>ACT.pins());
   if(DB&&MODO)add('💬','Mensagens',()=>ACT.msg());
   add('🌓','Mudar tema (automático / escuro / claro)',()=>ACT.tema());
   if(DB&&MODO)add('⏏','Trocar de modo',()=>ACT.trocar());
