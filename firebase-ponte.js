@@ -116,7 +116,7 @@ function arrancar() {
     estilo();
     if (!caixa) {
       caixa = document.createElement('div'); caixa.id = 'cda-login';
-      caixa.innerHTML = `<form><h2>🍖 Cozinha do Ave</h2><p>Entre com a conta da equipa.</p>
+      caixa.innerHTML = `<form><h2 style="margin:0 0 6px"><img src="logo-v3-claro.png" alt="Cozinha do Ave" style="height:40px;width:auto;max-width:100%"></h2><p>Entre com a conta da equipa.</p>
         <label>Nome ou email<input name="e" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
         <label>Palavra-passe<span class="pw"><input name="p" type="password" autocomplete="current-password" required><button type="button" class="olho" aria-label="Mostrar palavra-passe">👁</button></span></label>
         <div class="er"></div><button>Entrar</button><button type="button" class="lnk">Esqueci-me da palavra-passe</button></form>`;
