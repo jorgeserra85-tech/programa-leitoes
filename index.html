@@ -568,10 +568,22 @@ function escposLista(l,preco,cols,tit){
   return new Uint8Array(out);
 }
 function imprimirDoc(doc){
+  // Telemóvel/tablet: o PDF abre na folha de partilha (com "Imprimir") ou num separador novo.
+  // Computador: imprime diretamente através de uma moldura escondida.
+  const movel=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let blob;try{blob=doc.output('blob')}catch(e){return Promise.resolve(false)}
+  if(movel){
+    const nome='cozinha-do-ave-'+new Date().toLocaleDateString('sv-SE')+'.pdf';
+    let file=null;try{file=new File([blob],nome,{type:'application/pdf'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[file]}))return navigator.share({files:[file],title:'Cozinha do Ave'}).then(()=>true,e=>e&&e.name==='AbortError')}catch(e){}}
+    const url=URL.createObjectURL(blob),w=window.open(url,'_blank');
+    setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},120000);
+    return Promise.resolve(!!w);
+  }
   return new Promise(res=>{
-    let url;try{url=URL.createObjectURL(doc.output('blob'))}catch(e){res(false);return}
+    const url=URL.createObjectURL(blob);
     const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;top:0;width:210mm;height:297mm;border:0';
-    const fim=ok=>{res(ok);setTimeout(()=>{try{document.body.removeChild(f);URL.revokeObjectURL(url)}catch(e){}},60000)};
+    let feito=false;const fim=ok=>{if(feito)return;feito=true;res(ok);setTimeout(()=>{try{document.body.removeChild(f);URL.revokeObjectURL(url)}catch(e){}},60000)};
     f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print();fim(true)}catch(e){fim(false)}};
     f.onerror=()=>fim(false);f.src=url;document.body.appendChild(f);
     setTimeout(()=>fim(false),8000);
@@ -673,7 +685,7 @@ function listaDlg(modo){
   if(imp)d.querySelector('#bt').onclick=async()=>{m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
-    m.textContent=ok?'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.':'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
+    m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
 }
 
 const diaLbl2=x=>{const y=S.enc.find(e=>e.data===x&&e.ocn),o=ocs().find(o=>ocData(o)===x),n=y?y.ocn:(o?o.nome:'');return(n?n+' - ':'')+fmtD(x)};
@@ -1067,7 +1079,7 @@ function imprimirMapaDlg(dia,volta){
   const m=d.querySelector('#pm'),mk=()=>(mFmt==='tl'?pdfMapaTalao:pdfMapa)(bl,tit,nE,mp.kind),nomeFic='mapa-'+mTipo+(mFmt==='tl'?'-talao':'')+'-'+(dia||hoje())+(mHi||mHf?'-'+(mHi||'')+'_'+(mHf||''):'').replace(/:/g,'')+'.pdf';
   const bt=d.querySelector('#bt'),go=d.querySelector('#go'),tx=d.querySelector('#tx');
   if(tx)tx.onclick=()=>textoDlg(c=>txtMapa(bl,tit,nE,mp.kind,c),()=>imprimirMapaDlg(dia,volta),'mapa-'+mTipo+'-texto-'+(dia||hoje())+'.txt');
-  if(bt)bt.onclick=async()=>{m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.':'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
+  if(bt)bt.onclick=async()=>{m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
   if(go)go.onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
