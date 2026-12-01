@@ -95,7 +95,9 @@ function arrancar() {
 #cda-login form{background:#fff;color:#222;border-radius:14px;padding:22px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 #cda-login h2{margin:0 0 4px;font-size:22px}#cda-login p{margin:0 0 14px;color:#666;font-size:14px}
 #cda-login label{display:block;font-size:14px;margin:10px 0 4px;color:#444}
-#cda-login input{width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px solid #ccc;border-radius:10px}
+#cda-login input{width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px solid #ccc;border-radius:10px;background:#fff!important;color:#222!important;-webkit-text-fill-color:#222}
+#cda-login .pw{position:relative;display:block}#cda-login .pw input{padding-right:52px}
+#cda-login button.olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;margin:0;padding:0;background:none!important;color:#555;font-size:20px;border:0;opacity:.45}#cda-login button.olho.on{opacity:1}
 #cda-login button{width:100%;margin-top:16px;padding:14px;font-size:17px;border:0;border-radius:10px;background:#a0441c;color:#fff;font-weight:600}
 #cda-login button.lnk{background:none;color:#a0441c;font-weight:400;font-size:14px;margin-top:8px;padding:6px}
 #cda-login .er{color:#b00020;min-height:20px;margin-top:10px;font-size:14px}`;
@@ -116,13 +118,15 @@ function arrancar() {
       caixa = document.createElement('div'); caixa.id = 'cda-login';
       caixa.innerHTML = `<form><h2>🍖 Cozinha do Ave</h2><p>Entre com a conta da equipa.</p>
         <label>Nome ou email<input name="e" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
-        <label>Palavra-passe<input name="p" type="password" autocomplete="current-password" required></label>
+        <label>Palavra-passe<span class="pw"><input name="p" type="password" autocomplete="current-password" required><button type="button" class="olho" aria-label="Mostrar palavra-passe">👁</button></span></label>
         <div class="er"></div><button>Entrar</button><button type="button" class="lnk">Esqueci-me da palavra-passe</button></form>`;
       document.body.appendChild(caixa);
       const f = caixa.querySelector('form'), er = caixa.querySelector('.er');
+      const olho = caixa.querySelector('.olho');
+      olho.onclick = () => { const v = f.p.type === 'password'; f.p.type = v ? 'text' : 'password'; olho.classList.toggle('on', v); olho.setAttribute('aria-label', v ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'); };
       f.onsubmit = async ev => {
         ev.preventDefault(); er.textContent = 'A entrar…';
-        try { await signInWithEmailAndPassword(auth, paraEmail(f.e.value), f.p.value); er.textContent = ''; }
+        try { await signInWithEmailAndPassword(auth, paraEmail(f.e.value), f.p.value); er.textContent = ''; f.p.type = 'password'; olho.classList.remove('on'); }
         catch (e) {
           const c = e && e.code;
           er.textContent = c === 'auth/too-many-requests' ? 'Demasiadas tentativas. Espere uns minutos.'
