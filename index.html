@@ -220,6 +220,11 @@ dialog.peq h2{font-size:20px}dialog.peq .sub{margin:2px 0 0}
 .esc{display:grid;gap:8px;margin-top:12px}
 .esc button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
 .esc b{font-size:17px}.esc small{font-size:13px;opacity:.85}
+.qsel{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.qsel .sq{width:48px;height:44px;font-size:22px}.qsel b{font:700 28px "Bricolage Grotesque",Georgia,serif;min-width:48px;text-align:center}
+.qrap{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
+.qrap button{min-height:38px;padding:0;font-size:15px;border-radius:9px;transition:none}
+.qrap .on{background:var(--sun);border-color:var(--sun);color:#1a1200;font-weight:700}
 details.nota{margin-top:10px}details.nota summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0;list-style:none}
 details.nota summary::-webkit-details-marker{display:none}
 details.nota input{margin-top:4px}
@@ -1593,12 +1598,18 @@ function addQ(a,q,merge,t,nota){t=t||'1';nota=(nota||'').trim();const e=S.enc.fi
 function escolha(a){
   const d=document.getElementById('dlg'),op=[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0);
   if(!op.length)op.push(['1',0]);
+  let qn=1;
   d.classList.add('peq');
-  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quanto pediu o cliente?</p><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}"><b>${o[0]==='1'?'1 inteiro':o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div><details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><div class="row"><button class="ghost" id="cx">Cancelar</button></div>`;
+  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div><details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><div class="row"><button class="ghost" id="cx">Cancelar</button></div>`;
+  const pinta=()=>{d.querySelector('#qv').textContent=qn;d.querySelectorAll('[data-qn]').forEach(b=>b.classList.toggle('on',+b.dataset.qn===qn));
+    d.querySelectorAll('[data-t]').forEach(b=>{const p=+b.dataset.p;b.innerHTML=`<b>${qn>1?qn+' × ':''}${b.dataset.t}</b><small>${p?eur(qn*p):'sem preço'}</small>`})};
   d.showModal();const f=d.querySelector('[data-t]');if(f)f.focus();
   d.querySelector('#cx').onclick=()=>d.close();
+  d.querySelector('#qm').onclick=()=>{qn=Math.max(1,qn-1);pinta()};
+  d.querySelector('#qp').onclick=()=>{qn=Math.min(999,qn+1);pinta()};
+  d.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{qn=+b.dataset.qn;pinta()});
   d.querySelector('.nota').addEventListener('toggle',ev=>{if(ev.target.open)d.querySelector('#en').focus()});
-  d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=d.querySelector('#en').value;d.close();addQ(a,1,true,b.dataset.t,n)});
+  d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b.dataset.t,n)});
 }
 
 function ocasionalDlg(){
