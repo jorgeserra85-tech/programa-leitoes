@@ -1,6 +1,6 @@
 // Cozinha do Ave — permite instalar a app e abrir sem internet.
 // Vai SEMPRE buscar a versão mais recente quando há internet; a cópia guardada só é usada sem ligação.
-const CACHE='cda-app-v4';
+const CACHE='cda-app-v5';
 const BASE=['./','./index.html','./ponte.js','./firebase-ponte.js','./firebase-config.js','./manifest.webmanifest','./icon-192.png','./logo-claro.png','./logo-escuro.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).catch(()=>{}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
