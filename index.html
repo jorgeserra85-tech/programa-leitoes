@@ -760,6 +760,11 @@ dialog.peq #cok{font-size:17px}
 .stc.sairc b{color:var(--red)}
 .sairapp{display:block;width:100%;max-width:320px;min-height:52px;margin:18px auto 0;font-size:16px;color:var(--red);border-color:var(--line);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 nav:empty{display:none!important}
+/* ===== v4.5 · impressão em texto ===== */
+@media print{
+ html.imprimeTxt #printArea{display:block!important}
+ html.imprimeTxt #printArea .ptxt{font:10pt/1.2 "Courier New",Consolas,monospace;color:#000!important;background:#fff!important;margin:0;padding:0;white-space:pre}
+}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -916,7 +921,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.4',VERSAO_DATA='02/12/2026';
+const VERSAO='4.5',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1104,7 +1109,7 @@ function ticketPdf(e,preco){
   const t=new J({unit:'mm',format:[W,2000]}),h=draw(t)+4;
   const doc=new J({unit:'mm',format:[W,Math.max(h,60)]});draw(doc);return doc;
 }
-const ascii=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?');
+const ascii=t=>String(t||'').replace(/[·•]/g,'-').replace(/[–—]/g,'-').replace(/€/g,'EUR').replace(/½/g,'1/2').replace(/¼/g,'1/4').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'?');
 function escpos(e,preco,cols){
   const out=[],enc=new TextEncoder();
   const B=(...a)=>out.push(...a),L=t=>{out.push(...enc.encode(ascii(t)));out.push(10)};
@@ -1328,13 +1333,13 @@ function listaDlg(modo){
   d.querySelector('#cx').onclick=()=>d.close();
   const m=d.querySelector('#pm'),tl2=()=>d.querySelector('#fm').value==='tl';
   const mk=()=>{const p=d.querySelector('#pp').checked,h=d.querySelector('#ph').checked,f=d.querySelector('#fm').value;if(f[0]==='e')return pdfEtiq(l,f,p);return tl2()?pdfTalao(l,p,tit,h):pdfLista(l,p,tit,h)};
-  d.querySelector('#tx').onclick=()=>textoDlg(c=>txtLista(l,d.querySelector('#pp').checked,tit,d.querySelector('#ph').checked,c),()=>listaDlg(modo),'talao-texto-'+(fd||hoje())+'.txt');
+  d.querySelector('#tx').onclick=()=>{const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;textoDlg(c=>txtLista(l,pp,tit,ph,c),()=>listaDlg(modo),'talao-texto-'+(fd||hoje())+'.txt')};
   d.querySelector('#go').onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
       await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
-  if(imp)d.querySelector('#bt').onclick=async()=>{m.textContent='A preparar a impressão…';
+  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTIMP()){d.close();imprimirTexto(txtLista(l,d.querySelector('#pp').checked,tit,d.querySelector('#ph').checked,TXTCOLS())+'\n\n\n');return}m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
     m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
@@ -1514,7 +1519,32 @@ function imprimirImg(url){
     if(img.complete&&img.naturalWidth)go();else{img.onload=go;img.onerror=()=>fim(false)}
   });
 }
+const TXTIMP=()=>{try{return localStorage.getItem('cda_txt')==='1'}catch(e){return false}};
+const TXTCOLS=()=>{try{return +(localStorage.getItem('cda_txtc')||48)}catch(e){return 48}};
+function talaoTXT(draw,cols){
+  cols=cols||TXTCOLS();const M=4,CW=72,cw=CW/cols,rows=[];let pt=10;
+  const put=(y,fn)=>{let r=rows.find(q=>Math.abs(q.y-y)<1.2);if(!r){r={y,c:Array(cols).fill(' ')};rows.push(r)}fn(r.c)};
+  const D={setFont:()=>D,setFontSize:z=>{pt=z;return D},setTextColor:()=>D,setDrawColor:()=>D,setLineWidth:()=>D,setLineDashPattern:()=>D,rect:()=>D,addImage:()=>D,
+    getTextWidth:t=>ascii(t).length*cw,
+    splitTextToSize:(t,max)=>{const w=Math.max(4,Math.floor(max/cw)),out=[];String(t).split('\n').forEach(par=>{let cur='';par.split(' ').forEach(p=>{const tt=cur?cur+' '+p:p;if(ascii(tt).length<=w||!cur)cur=tt;else{out.push(cur);cur=p}});out.push(cur)});return out},
+    text:(t,x,y,o)=>{const al=(o&&o.align)||'left';[].concat(t).forEach((s,k)=>{const a=ascii(s).slice(0,cols);let c=Math.round((x-M)/cw);if(al==='right')c=c-a.length;else if(al==='center')c=Math.round(c-a.length/2);c=Math.max(0,Math.min(cols-a.length,c));put(y+k*pt*0.42,r=>{for(let i=0;i<a.length;i++)r[c+i]=a[i]})});return D},
+    line:(x1,y1,x2,y2)=>{if(Math.abs(y1-y2)<0.5)put(y1+0.3,r=>{for(let i=0;i<cols;i++)if(r[i]===' ')r[i]='-'});return D}};
+  draw(D);rows.sort((a,b)=>a.y-b.y);
+  return rows.map(r=>r.c.join('').replace(/\s+$/,'')).join('\n')+'\n\n\n';
+}
+function imprimirTexto(txt){
+  return new Promise(res=>{
+    let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
+    a.innerHTML='<pre class="ptxt"></pre>';a.firstChild.textContent=txt;document.documentElement.classList.add('imprime','imprimeTxt');
+    let feito=false;const fim=ok=>{if(feito)return;feito=true;window.removeEventListener('afterprint',dep);setTimeout(()=>{document.documentElement.classList.remove('imprime','imprimeTxt');a.innerHTML=''},400);res(ok)};const dep=()=>fim(true);
+    window.addEventListener('afterprint',dep);setTimeout(()=>{try{window.print();setTimeout(()=>fim(true),/iPhone|iPad|iPod/i.test(navigator.userAgent)?90000:1500)}catch(e){fim(false)}},80);
+  });
+}
 function imprimirTalao(doc){
+  if(TXTIMP()&&doc&&doc._draw){try{return imprimirTexto(talaoTXT(doc._draw))}catch(e){}}
+  return imprimirTalao0(doc);
+}
+function imprimirTalao0(doc){
   if(doc&&doc._draw){try{return imprimirImg(talaoPNG(doc._draw,doc._h))}catch(e){}}
   return imprimirDoc(doc);
 }
@@ -1833,11 +1863,13 @@ function txtMapa(blocks,tit,nEnc,kind,cols){
 }
 function textoDlg(gerar,volta,nome){
   const d=document.getElementById('dlg');let cols=48;
-  d.innerHTML=`<h2>📋 Texto para o Bloco de notas</h2><p class="sub">Copie e cole no Bloco de notas (ou noutro programa) e imprima na impressora de talões que já usa, sem driver especial. Se as linhas partirem, escolha menos colunas.</p><label>Colunas<select id="tcol"><option value="48">48 (papel 80 mm, letra A)</option><option value="42">42</option><option value="40">40</option><option value="32">32 (papel 58 mm)</option></select></label><textarea id="ttx" readonly wrap="off" rows="14" style="font:12px/1.25 ui-monospace,Menlo,Consolas,monospace;white-space:pre;margin-top:8px"></textarea><p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button><button id="sv">💾 Guardar .txt</button><button class="pri" id="cp">📋 Copiar</button></div>`;
+  d.innerHTML=`<h2>📋 Texto para o Bloco de notas</h2><p class="sub">Copie e cole no Bloco de notas (ou noutro programa) e imprima na impressora de talões que já usa, sem driver especial. Se as linhas partirem, escolha menos colunas.</p><label>Colunas<select id="tcol"><option value="48">48 (papel 80 mm, letra A)</option><option value="42">42</option><option value="40">40</option><option value="32">32 (papel 58 mm)</option></select></label><textarea id="ttx" readonly wrap="off" rows="14" style="font:12px/1.25 ui-monospace,Menlo,Consolas,monospace;white-space:pre;margin-top:8px"></textarea><p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button><button id="sv">💾 Guardar .txt</button><button id="cp">📋 Copiar</button><button class="pri" id="ip">🖨️ Imprimir</button></div>`;
   if(!d.open)d.showModal();
   const ta=d.querySelector('#ttx'),m=d.querySelector('#pm'),sel=d.querySelector('#tcol');
+  cols=TXTCOLS();sel.value=String(cols);if(!sel.value){sel.value='48';cols=48}
   const atual=()=>{ta.value=gerar(cols)};atual();
-  sel.onchange=()=>{cols=+sel.value;atual()};
+  sel.onchange=()=>{cols=+sel.value;try{localStorage.setItem('cda_txtc',String(cols))}catch(e){}atual()};
+  d.querySelector('#ip').onclick=()=>{const t=ta.value;d.close();imprimirTexto(t+'\n\n\n')};
   d.querySelector('#cx').onclick=()=>volta();
   d.querySelector('#sv').onclick=async()=>{try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui. Use Copiar.';return}await dl.save({filename:nome||'talao.txt',data:new Blob([ta.value.replace(/\r?\n/g,'\r\n')],{type:'text/plain'})});m.textContent='Ficheiro guardado. Abra-o no Bloco de notas e imprima (Ctrl+P).'}catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar.'}};
   d.querySelector('#cp').onclick=async()=>{
@@ -1861,7 +1893,7 @@ function imprimirMapaDlg(dia,volta){
   const m=d.querySelector('#pm'),mk=()=>(mFmt==='tl'?pdfMapaTalao:pdfMapa)(bl,tit,nE,mp.kind),nomeFic='mapa-'+mTipo+(mFmt==='tl'?'-talao':'')+'-'+(dia||hoje())+(mHi||mHf?'-'+(mHi||'')+'_'+(mHf||''):'').replace(/:/g,'')+'.pdf';
   const bt=d.querySelector('#bt'),go=d.querySelector('#go'),tx=d.querySelector('#tx');
   if(tx)tx.onclick=()=>textoDlg(c=>txtMapa(bl,tit,nE,mp.kind,c),()=>imprimirMapaDlg(dia,volta),'mapa-'+mTipo+'-texto-'+(dia||hoje())+'.txt');
-  if(bt)bt.onclick=async()=>{m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
+  if(bt)bt.onclick=async()=>{if(TXTIMP()){d.close();imprimirTexto(txtMapa(bl,tit,nE,mp.kind,TXTCOLS())+'\n\n\n');return}m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
   if(go)go.onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
@@ -2538,7 +2570,8 @@ document.addEventListener('contextmenu',e=>{if(TOQUE()&&e.target.closest&&e.targ
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.documentElement.classList.add('toque')},{passive:true});
 function menuDlg(){
   const d=document.getElementById('dlg'),keep=['Instalar a app no ecrã','Atualizar a app','Cópia de segurança','Histórico de alterações','PINs dos modos','Dia de trabalho','Mudar tema (automático / escuro / claro)','Trocar de modo'];
-  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
+  const it=cmdAcoes().filter(c=>keep.includes(c.t));it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste aparelho: os talões e listas saem em texto simples. Na janela de impressão escolha "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
+  if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
   d.innerHTML=`<h2>Menu</h2><div class="mlist"><button id="m-s"><span>🔍</span>Pesquisar tudo<kbd>/</kbd></button>${it.map((c,i)=>`<button data-m="${i}"><span>${c.ic}</span>${esc(c.t)}</button>`).join('')}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#m-s').onclick=()=>{d.close();abrirBusca()};
   d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{d.close();it[+b.dataset.m].fn()});
