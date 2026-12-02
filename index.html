@@ -684,6 +684,22 @@ dialog.pkd .pays button{flex-direction:row;justify-content:flex-start;gap:10px;m
  .pkp{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:34px;margin:4px 0 0;padding:2px 8px;border-radius:9px;font-size:12px}
  .pkp small{color:var(--mut);font-size:10.5px}.pkp b{font-size:12.5px;white-space:nowrap}
 }
+/* ===== v4.0 · carrinho ainda mais compacto, 3 artigos por linha ===== */
+@media (max-width:979px){
+ .pos-r .res .ctl{margin-top:2px;gap:2px;align-items:center}
+ .pos-r .res .ctl .sq{width:24px!important;min-width:24px!important;height:22px!important;min-height:22px!important;font-size:13px!important;border-radius:6px;padding:0!important;line-height:1}
+ .pos-r .res .ctl .qi{width:26px!important;min-height:22px!important;height:22px!important;font-size:12px!important;border-radius:6px;padding:0!important}
+ .pos-r .res .ctl .danger{width:22px!important;min-width:22px!important;border:0!important;background:transparent!important;font-size:12px!important}
+ .pos-r .res .ln{padding:3px 0}
+}
+@media (max-width:599px){
+ .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .at{border-radius:10px}
+ .atb{min-height:58px!important;padding:6px 7px!important;gap:1px}
+ .atb b{font-size:12.5px!important;line-height:1.2;word-break:break-word;hyphens:auto}
+ .atb span{font-size:10.5px!important;line-height:1.25}
+ .atb .ox{font-size:10.5px!important}
+}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -839,7 +855,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='3.9',VERSAO_DATA='01/12/2026';
+const VERSAO='4.0',VERSAO_DATA='01/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1978,8 +1994,8 @@ function vMesa(){
   const tots=`${e.desconto>0?`<div class="st"><span>Subtotal</span><b>${eur(sub(e))}</b></div><div class="st"><span>Desconto</span><b style="color:var(--red)">− ${eur(Math.min(e.desconto,sub(e)))}</b></div>`:''}<div class="st tt"><span>Total</span><b>${eur(tot(e))}</b></div>${sv>0&&e.estado!=='Paga'?`<div class="st"><span>Sinal pago</span><b>− ${eur(sv)}</b></div><div class="st"><span>Falta pagar</span><b>${eur(porPagar(e))}</b></div>`:''}${DONO()?`<div class="row" style="justify-content:flex-start;margin-top:6px"><button type="button" class="mini" data-a="desconto">${e.desconto>0?'Alterar desconto':'Desconto (€)'}</button></div>`:''}`;
   const PG={pago:['💶','Pago'],sinal:['🪙','Sinal €'],recolha:['🛍️','Na recolha']};
   const ppk=pay.includes('class="pays"')?`<button type="button" class="pk ppk" data-a="pkPag"><small>Pagamento</small><b>${PG[posPag][0]} ${PG[posPag][1]}</b></button>`:'';
-  const sec3=`<section class="card sec res" id="ped"><h3><span class="n">3</span>Carrinho<span class="hx"> e pagamento</span>${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3><div class="lns">${linhas}</div>${tots}${ppk}${pay}</section>`;
-  const go=`<div class="fabar pos-go"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div>${pay.includes('class="pays"')?`<div class="pays pm" role="group" aria-label="Pagamento">${[['pago','💶','Pago'],['sinal','🪙','Sinal €'],['recolha','🛍️','Na recolha']].map(([k,ic,t])=>`<button type="button" data-a="posPag" data-i="${k}" class="${posPag===k?'on':''}" aria-pressed="${posPag===k}"><span>${ic}</span>${t}</button>`).join('')}</div>`:''}<button type="button" class="pri" data-a="posOk"><span>${reg?'Guardar e enviar para a cozinha':'Guardar alterações'}</span><b class="gt2">${eur(tot(e))}</b></button></div>`;
+  const sec3=`<section class="card sec res" id="ped"><h3><span class="n">3</span>Carrinho<span class="hx"> e pagamento</span>${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3><div class="lns">${linhas}</div>${tots}${e.estado==='Paga'||e.pagoAnt?pay:''}</section>`;
+  const go=`<div class="fabar pos-go"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div><button type="button" class="pri" data-a="posOk"><span>${reg?'Guardar e enviar para a cozinha':'Guardar alterações'}</span><b class="gt2">${eur(tot(e))}</b></button></div>`;
   const mini='';
   setTimeout(()=>document.querySelectorAll('.pos .chs').forEach(c=>{if(c.scrollWidth<=c.clientWidth+2)return;const o=c.querySelector('.pc.on');if(o)c.scrollLeft=o.offsetLeft-c.offsetLeft-c.clientWidth/2+o.offsetWidth/2}),0);
   return `<div class="pos">${topo}<div class="pos-fix"><div class="pos-c">${sec1}${bsc}</div><aside class="pos-r">${sec3}${go}</aside></div>${sec2}</div><div style="height:130px" class="fsp"></div>`;
