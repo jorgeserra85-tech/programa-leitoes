@@ -921,7 +921,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.8',VERSAO_DATA='02/12/2026';
+const VERSAO='4.9',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1339,7 +1339,7 @@ function listaDlg(modo){
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
       await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
-  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTIMP()){d.close();imprimirTexto(txtLista(l,d.querySelector('#pp').checked,tit,d.querySelector('#ph').checked,TXTCOLS())+'\n\n\n');return}m.textContent='A preparar a impressão…';
+  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTIMP()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTexto(txtCozinha(l,pp,ph),true);return}m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
     m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
@@ -1533,8 +1533,11 @@ function talaoTXT(draw,cols){
   return rows.map(r=>r.c.join('').replace(/\s+$/,'')).join('\n')+'\n\n\n';
 }
 const CORTE=()=>{try{return localStorage.getItem('cda_corte')!=='0'}catch(e){return true}};
-function imprimirTexto(txt){
-  if(TXTIMP()){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+function imprimirTexto(txt,grande){
+  if(TXTIMP()){try{const E=new TextEncoder(),parts=[];String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach(p=>{parts.push(new Uint8Array([0x1B,0x40].concat(grande?[0x1D,0x21,0x11]:[]))),parts.push(E.encode(p.split('\n').map(l=>ascii(l)).join('\r\n'))),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
+    const b=new Blob(parts,{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+    aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
+  if(false){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
   return new Promise(res=>{
     let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
@@ -1847,6 +1850,24 @@ function txtLista(l,preco,tit,porHora,cols){
     dash('-');
   });
   L('');L('');L('');return out.join('\n');
+}
+function txtCozinha(l,preco,porHora){
+  if(porHora)l=[...l].sort((a,b)=>(a.hora||'99:99').localeCompare(b.hora||'99:99'));
+  const cols=Math.max(16,Math.floor(TXTCOLS()/2));
+  const wr=(t,w)=>{const r=[];let c='';ascii(t).split(' ').forEach(p=>{while(p.length>w){if(c){r.push(c);c=''}r.push(p.slice(0,w));p=p.slice(w)}if((c+' '+p).trim().length>w){if(c)r.push(c);c=p}else c=(c+' '+p).trim()});if(c)r.push(c);return r.length?r:['']};
+  return l.map(e=>{
+    const out=[],L=t=>out.push(t),lr=(a,b)=>{a=ascii(a);b=ascii(b);L(a.slice(0,Math.max(0,cols-b.length-1)).padEnd(cols-b.length)+b)};
+    lr(e.num?'No '+e.num:'',e.hora||'SEM HORA');
+    wr((e.cliente||'Sem nome').toUpperCase(),cols).forEach(L);
+    const n=e.ocn||ocNome(e.oc);if(n)L(ascii(n).slice(0,cols));
+    if(e.num&&!temLeitao(e))L('>> SEM LEITAO <<');
+    L('-'.repeat(cols));
+    const it=e.itens||[];if(!it.length)L('(sem artigos)');
+    it.forEach(i=>{const q=ascii(qtxt(i));wr(DIR(nm(i)),Math.max(6,cols-q.length-1)).forEach((x,k)=>L((k?' '.repeat(q.length+1):q+' ')+x));if(i.nota)wr('* '+i.nota,cols-2).forEach(x=>L('  '+x))});
+    if(e.desc){L('');wr('Nota: '+e.desc,cols).forEach(L)}
+    if(preco){L('-'.repeat(cols));lr('TOTAL',eurP(tot(e)))}
+    return out.join('\n');
+  }).join('\f');
 }
 function txtMapa(blocks,tit,nEnc,kind,cols){
   const out=[],L=t=>out.push(t),dash=c=>L(c.repeat(cols)),lr=(a,b)=>{a=ascii(a);b=ascii(b);L(a.slice(0,Math.max(0,cols-b.length-1)).padEnd(cols-b.length)+b)};
