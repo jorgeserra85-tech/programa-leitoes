@@ -749,6 +749,17 @@ dialog.pkd .pays button{flex-direction:row;justify-content:flex-start;gap:10px;m
  .p1go button{min-height:56px}
 }
 @media (min-width:980px){body:has(.passo1) main{padding-bottom:0!important}body:has(.passo1) .p1go{padding-bottom:6px}}
+/* ===== v4.3 ===== */
+dialog.peq .row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+dialog.peq .row button{min-height:52px;margin:0}
+dialog.peq #cok{font-size:17px}
+/* iPhone: letra de 16px nos campos para o ecrã não fazer zoom (o zoom desalinhava as janelas) */
+.pos-fix .fld input,.pos-fix .search input,.tl,.nm,.ds,#as{font-size:16px!important}
+.pos-r .res .ctl .qi{font-size:16px!important;width:32px!important}
+.stc.sairc{margin-left:auto;border-color:var(--line);border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
+.stc.sairc b{color:var(--red)}
+.sairapp{display:block;width:100%;max-width:320px;min-height:52px;margin:18px auto 0;font-size:16px;color:var(--red);border-color:var(--line);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+nav:empty{display:none!important}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -904,11 +915,11 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.2',VERSAO_DATA='01/12/2026';
+const VERSAO='4.3',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
-  return `<div class="wrapI"><div class="card ticket dtile"><div><small class="sub">Dia de trabalho</small><b>${dia?esc(dia):'ainda não definido'}</b></div><button data-a="dia">📅 ${dia?'Alterar':'Definir'}</button></div><div class="modos m2">${['balcao','dono'].map(b).join('')}</div><p class="sub mlab">Produção</p><div class="modos m2 prod">${['cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:14px 0 0;text-align:center">Cada modo tem o seu PIN. O PIN da administração abre todos.</p><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
+  return `<div class="wrapI"><div class="card ticket dtile"><div><small class="sub">Dia de trabalho</small><b>${dia?esc(dia):'ainda não definido'}</b></div><button data-a="dia">📅 ${dia?'Alterar':'Definir'}</button></div><div class="modos m2">${['balcao','dono'].map(b).join('')}</div><p class="sub mlab">Produção</p><div class="modos m2 prod">${['cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:14px 0 0;text-align:center">Cada modo tem o seu PIN. O PIN da administração abre todos.</p>${DB?'<button class="ghost sairapp" data-a="sairApp">🚪 Sair da app</button>':''}<p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
 }
 
 function wErr(err){const c=err&&err.code;if(wErr.t)return;wErr.t=1;setTimeout(()=>{wErr.t=0},4000);
@@ -1965,7 +1976,7 @@ function vEnc(){
   const dps=dupNums(),cm=contasMap(),nDev=cm.size,vDev=r2([...cm.values()].reduce((a,c)=>a+c.saldo,0));
   const cA=ED.filter(e=>e.estado!=='Paga').length,cP=ED.length-cA,nf=(fh?1:0)+(fl?1:0)+(ord!=='hora'?1:0);
   const stc=(l2,v,c)=>`<div class="stc ${c||''}"><small>${l2}</small><b>${v}</b></div>`;
-  let h=`<div class="stats-strip">${ADMIN?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:(dayT?stc('📅 Dia de trabalho',esc(diaLbl2(dayT))):'')}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${ADMIN&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}</div>`;
+  let h=`<div class="stats-strip">${ADMIN?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:(dayT?stc('📅 Dia de trabalho',esc(diaLbl2(dayT))):'')}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${DONO()&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}${DB?'<button class="stc sairc" data-a="sairModo" aria-label="Sair para o ecrã dos modos"><small>🚪 Sair</small><b>Modos</b></button>':''}</div>`;
   h+=`<div class="seg cs">${sg([['abertas','Em aberto <span class="cnt">'+cA+'</span>'],['pagas','Pagas <span class="cnt">'+cP+'</span>'],['todas','Todas <span class="cnt">'+ED.length+'</span>']],'flt',flt)}</div>`;
   h+=`<div class="srow"><label class="search"><input id="q" type="search" placeholder="Pesquisar…" title="Pesquisar por cliente, nº ou artigo" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar encomendas"></label><select id="fd" class="fdsel" aria-label="Dia"><option value="">Todos os dias</option>${ds.map(d=>`<option value="${d}"${fd===d?' selected':''}>${esc(diaLbl2(d))}</option>`).join('')}</select><button class="fbtn${fOpen||nf?' on':''}" data-a="fOpen" aria-label="Mais filtros" aria-expanded="${fOpen}">⚙︎${nf?'<span class="cnt">'+nf+'</span>':''}</button></div>`;
   if(fOpen)h+=`<div class="card fpanel"><label>Hora<select id="fh"><option value="">Todas as horas</option>${hs.map(x=>`<option${fh===x?' selected':''}>${x}</option>`).join('')}${sem?`<option value="__sem"${fh==='__sem'?' selected':''}>Sem hora</option>`:''}${ADMIN?'<option value="__del">− Eliminar hora…</option>':''}</select></label><label>Leitão<select id="fl">${[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']].map(([k,t])=>`<option value="${k}"${fl===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Ordenar<div class="seg cs" role="group" aria-label="Ordenar">${sg([['hora','Por hora'],['az','A–Z']],'ord',ord)}</div></label>${nf?'<div class="fx2"><span class="sub">'+nf+' filtro'+(nf>1?'s':'')+' ativo'+(nf>1?'s':'')+'</span><button class="mini" data-a="fClear">Limpar filtros</button></div>':''}</div>`;
@@ -2298,7 +2309,7 @@ function escolha(a){
   if(!op.length)op.push(['1',0]);
   let qn=1;
   d.classList.add('peq');
-  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div><details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><div class="row"><button class="ghost" id="cx">Cancelar</button></div>`;
+  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div><details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
   const pinta=()=>{d.querySelector('#qv').textContent=qn;d.querySelectorAll('[data-qn]').forEach(b=>b.classList.toggle('on',+b.dataset.qn===qn));
     d.querySelectorAll('[data-t]').forEach(b=>{const p=+b.dataset.p;b.innerHTML=`<b>${qn>1?qn+' × ':''}${b.dataset.t}</b><small>${p?eur(qn*p):'sem preço'}</small>`})};
   d.showModal();const f=d.querySelector('[data-t]');if(f)f.focus();
@@ -2308,6 +2319,9 @@ function escolha(a){
   d.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{qn=+b.dataset.qn;pinta()});
   d.querySelector('.nota').addEventListener('toggle',ev=>{if(ev.target.open)d.querySelector('#en').focus()});
   d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b.dataset.t,n)});
+  const ok=()=>{const b=d.querySelector('[data-t]');const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b?b.dataset.t:'1',n)};
+  d.querySelector('#cok').onclick=ok;
+  d.querySelector('#en').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();ok()}});
 }
 
 function ocasionalDlg(){
@@ -2320,6 +2334,12 @@ function ocasionalDlg(){
 }
 function peso(a){const d=document.getElementById('dlg');d.innerHTML=`<form id="f"><h2>${esc(a.nome)}</h2><label>Peso (kg)<input name="p" inputmode="decimal" placeholder="ex.: 4,5" autocomplete="off"></label><label>Anotação (opcional)<input name="n" placeholder="ex.: bem passado" autocomplete="off"></label><p class="sub" id="pm"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Juntar</button></div></form>`;d.showModal();d.querySelector('input').focus();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#f').onsubmit=e=>{e.preventDefault();const fd2=new FormData(e.target),p=num(fd2.get('p'));if(p<=0){d.querySelector('#pm').textContent='Escreva o peso em kg.';return}d.close();addQ(a,Math.round(p*100)/100,false,'1',fd2.get('n'))}}
 const ACT={
+  sairModo:()=>{leave();open=null;tab='enc';setModo('');render();scrollTo(0,0)},
+  sairApp:()=>{const d=document.getElementById('dlg');if(d.open)d.close();
+    d.innerHTML=`<h2>🚪 Sair da app?</h2><p class="sub">Fecha a app neste aparelho. Para voltar a entrar é preciso o nome e a palavra-passe.</p><div class="row"><button class="ghost" id="sn">Não</button><button class="pri" id="ss">Sim, sair</button></div>`;
+    d.showModal();d.querySelector('#sn').onclick=()=>d.close();
+    d.querySelector('#ss').onclick=()=>{d.close();setModo('');try{window.close()}catch(e){}
+      setTimeout(()=>{try{if(window.cdaSair)window.cdaSair();else location.reload()}catch(e){location.reload()}},300)}},
   posStep:i=>{if(+i===2)return ACT.posNext();posStep=1;render();scrollTo(0,0)},
   posNext:()=>{const e=S.enc.find(x=>x.id===open);if(!e)return;const nm=document.querySelector('.nm'),tl=document.querySelector('.tl');if(nm)e.cliente=nm.value.trim();if(tl)e.tel=tl.value.trim();
     const f=[!(e.cliente||'').trim()&&'o nome',!e.oc&&'a ocasião',!e.hora&&'a hora'].filter(Boolean);
@@ -2509,13 +2529,15 @@ function abrirBusca(){
   inp.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'){ev.preventDefault();cmdSel=Math.min(cmdRes.length-1,cmdSel+1);cmdPinta()}else if(ev.key==='ArrowUp'){ev.preventDefault();cmdSel=Math.max(0,cmdSel-1);cmdPinta()}else if(ev.key==='Enter'){ev.preventDefault();cmdExec(cmdSel)}else if(ev.key==='Escape'){ev.preventDefault();d.close()}});
   document.getElementById('cmdl').addEventListener('click',ev=>{const b=ev.target.closest('[data-c]');if(b)cmdExec(+b.dataset.c)});
   d.addEventListener('click',ev=>{if(ev.target===d)d.close()});}
+const FS_AUTO=()=>{try{return localStorage.getItem('cda_fs')==='1'}catch(e){return false}};
+['click','keydown','pointerup'].forEach(ev=>document.addEventListener(ev,()=>{if(FS_AUTO()&&!document.fullscreenElement&&document.documentElement.requestFullscreen&&!/iPhone|iPad|iPod/i.test(navigator.userAgent)){try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(e){}}},{capture:true}));
 function ecraInteiro(){try{if(document.fullscreenElement)document.exitFullscreen();else{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
 const TOQUE=()=>matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0;
 document.addEventListener('contextmenu',e=>{if(TOQUE()&&e.target.closest&&e.target.closest('button,.at,.orow,.pc,nav,.mped,.cats'))e.preventDefault()});
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.documentElement.classList.add('toque')},{passive:true});
 function menuDlg(){
   const d=document.getElementById('dlg'),keep=['Instalar a app no ecrã','Atualizar a app','Cópia de segurança','Histórico de alterações','PINs dos modos','Dia de trabalho','Mudar tema (automático / escuro / claro)','Trocar de modo'];
-  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(document.documentElement.requestFullscreen)it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});
+  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
   d.innerHTML=`<h2>Menu</h2><div class="mlist"><button id="m-s"><span>🔍</span>Pesquisar tudo<kbd>/</kbd></button>${it.map((c,i)=>`<button data-m="${i}"><span>${c.ic}</span>${esc(c.t)}</button>`).join('')}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#m-s').onclick=()=>{d.close();abrirBusca()};
   d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{d.close();it[+b.dataset.m].fn()});
