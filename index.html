@@ -600,6 +600,51 @@ body:has(.pos) header .hbtn{display:none}
 }
 @media (max-width:979px){.pos~.fsp{height:200px!important}}
 @media (max-width:979px){.pos-fix .hx{display:none}}
+/* ===== v3.8 · telemóvel: cliente compacto + pesquisa fixos à esquerda, carrinho à direita ===== */
+.pks{display:none}
+.bsc{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;margin-bottom:0!important;border-bottom:0!important;padding-bottom:6px!important}
+#sec2{border-top-left-radius:0!important;border-top-right-radius:0!important;border-top:0!important;padding-top:4px!important;margin-top:0!important}
+dialog.pkd .pkg{flex-wrap:wrap;overflow:visible;margin:6px 0 12px;gap:8px}
+dialog.pkd .pkg .pc{min-width:84px}
+@media (min-width:980px){
+ .pos-c{display:contents}
+ #sec1{grid-column:1;grid-row:2}
+ #sec2h{grid-column:1;grid-row:3}
+ #sec2{grid-column:1;grid-row:4}
+ .pos-r{grid-column:2;grid-row:1/span 4}
+}
+@media (min-width:1500px){
+ #sec1{grid-column:1;grid-row:2/span 2}
+ #sec2h{grid-column:2;grid-row:2}
+ #sec2{grid-column:2;grid-row:3}
+ .pos-r{grid-column:3;grid-row:1/span 3}
+}
+@media (max-width:979px){
+ body:has(.pos) header{display:none}
+ .pos-top{margin:0 0 6px;padding-top:calc(6px + env(safe-area-inset-top,0px))}
+ .pos-fix{top:calc(var(--hh,0px) + var(--kbh,0px));height:auto;max-height:none;padding-top:calc(6px + env(safe-area-inset-top,0px));align-items:stretch}
+ .pos-c{display:flex;flex-direction:column;gap:6px;min-width:0}
+ .pos-fix #sec1,.pos-fix .bsc{height:auto;overflow:visible;padding:8px!important}
+ .pos-fix .bsc{border-radius:var(--r,16px)!important;border-bottom:1px solid var(--line)!important;padding-bottom:8px!important}
+ #sec2{border-radius:var(--r,16px)!important;border-top:1px solid var(--line)!important;padding-top:10px!important}
+ .pos-fix #sec1 h3{display:none}
+ .pos-fix .bsc h3{display:none}
+ .pos-fix .foc,.pos-fix .fhr,.pos-fix .fdt{display:none}
+ .pos-fix .g2 .fld{margin:0}
+ .pos-fix .pks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+ .pk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:52px;padding:3px 4px;border-radius:10px;margin:0;min-width:0;line-height:1.15}
+ .pk b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .pk small{font-size:10.5px;color:var(--mut);font-weight:400}
+ .pk.falta{border-color:var(--sun);background:var(--card);background:color-mix(in srgb,var(--sun) 14%,var(--card))}
+ .pos-fix .search input{min-height:40px;font-size:15px;padding-left:34px}
+ .pos-fix .cats{margin:6px 0 0;padding:0;gap:5px;flex-wrap:nowrap;overflow-x:auto}
+ .pos-fix .cats button{min-height:34px;font-size:13px;padding:0 11px}
+ .pos-r{height:auto}
+ .pos-r .res{height:auto;flex:1;min-height:0;max-height:100%}
+ .pos-fix .pos-r{position:relative}
+ .pos-fix .pos-r .res{position:absolute;inset:0;margin:0!important}
+}
+.pays.pm button{justify-content:center}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -755,7 +800,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='3.7',VERSAO_DATA='01/12/2026';
+const VERSAO='3.8',VERSAO_DATA='01/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1837,7 +1882,7 @@ function maisPedidos(){
   const c=new Map();ENC.forEach(e=>(e.itens||[]).forEach(i=>{if(i.aid)c.set(i.aid,(c.get(i.aid)||0)+1)}));
   return [...c.entries()].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).map(([id])=>S.art.find(a=>a.id===id)).filter(Boolean).slice(0,8);
 }
-let aCat='',posPag='recolha',posPagId=null,SUG=[];
+let aCat='',posPag='recolha',posPagId=null,SUG=[],POSOC='',POSHR='';
 function filtraArt(){
   const box=document.querySelector('.arts');if(!box)return;
   const nq=norm(aQ),toks=nq.split(' ').filter(Boolean);let vis=0;
@@ -1845,8 +1890,10 @@ function filtraArt(){
     g.querySelectorAll('.at').forEach(t=>{const ok=okG&&(!toks.length||toks.every(x=>(t.dataset.n||'').includes(x)));t.hidden=!ok;if(ok)n++});
     g.hidden=!n;const gt=g.querySelector('.gt');if(gt)gt.hidden=!!aCat&&!toks.length;vis+=n});
   const nr=box.querySelector('.nores');if(nr)nr.hidden=!!vis;
-  box.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',!toks.length&&b.dataset.cat===aCat));
+  document.querySelectorAll('[data-cat]').forEach(b=>b.classList.toggle('on',!toks.length&&b.dataset.cat===aCat));
 }
+function pkDlg(t,html){const d=document.getElementById('dlg');if(d.open)d.close();d.classList.add('pkd');d.innerHTML=`<h2>${t}</h2><div class="chs pkg">${html}</div><div class="row"><button type="button" onclick="this.closest('dialog').close()">Fechar</button></div>`;d.addEventListener('close',()=>d.classList.remove('pkd'),{once:true});d.showModal()}
+function pkFecha(){const d=document.getElementById('dlg');if(d.open&&d.classList.contains('pkd'))d.close();d.classList.remove('pkd')}
 function clientes(){
   const m=new Map();
   S.enc.filter(e=>!e.rascunho&&(e.cliente||'').trim()&&e.cliente!=='Sem nome').sort((a,b)=>(b.data||'').localeCompare(a.data||'')).forEach(e=>{const d=String(e.tel||'').replace(/\D/g,''),k=norm(e.cliente)+'|'+d;if(!m.has(k))m.set(k,{nome:e.cliente.trim(),tel:e.tel||'',d,n:0});m.get(k).n++});
@@ -1874,12 +1921,14 @@ function vMesa(){
   const tit=reg?'Nova encomenda':(e.num?'Encomenda nº '+e.num:'Editar encomenda');
   const topo=`<div class="pos-top"><button type="button" class="ghost voltar" data-a="${reg?'cancReg':'voltar'}">← ${reg?'Cancelar':'Voltar'}</button><h2>${tit}</h2>${reg?'':`<span class="badge ${e.estado==='Paga'?'good':e.estado==='Entregue'?'warn':''}">${e.estado}</span>`}</div>`;
   // 1. Cliente e entrega
-  const ocL=ocs(),ocChips=ocL.map(o=>`<button type="button" data-a="ocSel" data-i="${o.id}" class="pc${e.oc===o.id?' on':''}"><b>${esc(o.nome)}</b><small>${esc(fmtD(ocData(o)))}</small></button>`).join('')+(e.oc&&!ocL.some(o=>o.id===e.oc)?`<button type="button" class="pc on" disabled><b>${esc(e.ocn||'?')}</b><small>${esc(fmtD(e.data))}</small></button>`:'')+(lim?'':`<button type="button" data-a="ocSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra</small></button>`)+(DONO()&&!lim?`<button type="button" data-a="ocSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>`:'');
+  POSOC='';POSHR='';const ocL=ocs(),ocChips=ocL.map(o=>`<button type="button" data-a="ocSel" data-i="${o.id}" class="pc${e.oc===o.id?' on':''}"><b>${esc(o.nome)}</b><small>${esc(fmtD(ocData(o)))}</small></button>`).join('')+(e.oc&&!ocL.some(o=>o.id===e.oc)?`<button type="button" class="pc on" disabled><b>${esc(e.ocn||'?')}</b><small>${esc(fmtD(e.data))}</small></button>`:'')+(lim?'':`<button type="button" data-a="ocSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra</small></button>`)+(DONO()&&!lim?`<button type="button" data-a="ocSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>`:'');
   const hrChips=horas(e.hora).map(h=>{const L=S.enc.filter(x=>!x.rascunho&&x.id!==e.id&&x.data===e.data&&x.hora===h),n=L.length,nl=L.filter(temLeitao).length;return `<button type="button" data-a="hrSel" data-i="${h}" class="pc hc${e.hora===h?' on':''}${n>=8?' h3':n>=4?' h2':n?' h1':''}"><b>${h}</b><small>${n?n+' enc.'+(nl?' · '+nl+' 🐖':''):'livre'}</small></button>`}).join('')+`<button type="button" data-a="hrSel" data-i="__agora" class="pc x"><b>🕒</b><small>Agora</small></button><button type="button" data-a="hrSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra hora</small></button>${DONO()?'<button type="button" data-a="hrSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>':''}`;
-  const sec1=`<section class="card sec${pst(e)==='pronta'&&e.estado!=='Paga'?' kok':''}" id="sec1"><h3><span class="n">1</span>Cliente e entrega</h3><div class="g2"><label class="fld">Telefone<input class="tl" type="tel" inputmode="tel" autocomplete="off" placeholder="ex.: 912 345 678 (opcional)" value="${esc(e.tel||'')}" aria-label="Telefone do cliente (opcional)"></label><label class="fld">Nome do cliente<input class="nm" placeholder="Nome do cliente" value="${esc(e.cliente)}" aria-label="Nome do cliente" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></div><div class="csug" id="csug" hidden></div><div class="fld">Ocasião<div class="chs">${ocChips}</div></div><div class="fld fdt${DONO()&&!lim?'':' ro'}">Data${DONO()&&!lim?`<input class="dt" type="date" value="${esc(e.data||'')}" aria-label="Data de entrega">`:`<b class="dtx">📅 ${esc(e.data?diaLbl2(e.data):'—')}</b>`}</div><div class="fld">Hora de recolha<div class="chs hrs">${hrChips}</div></div></section>`;
+  POSOC=ocChips;POSHR=hrChips;
+  const sec1=`<section class="card sec${pst(e)==='pronta'&&e.estado!=='Paga'?' kok':''}" id="sec1"><h3><span class="n">1</span>Cliente e entrega</h3><div class="g2"><label class="fld">Telefone<input class="tl" type="tel" inputmode="tel" autocomplete="off" placeholder="ex.: 912 345 678 (opcional)" value="${esc(e.tel||'')}" aria-label="Telefone do cliente (opcional)"></label><label class="fld">Nome do cliente<input class="nm" placeholder="Nome do cliente" value="${esc(e.cliente)}" aria-label="Nome do cliente" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></div><div class="csug" id="csug" hidden></div><div class="pks"><button type="button" class="pk${e.oc?'':' falta'}" data-a="pkOc"><small>Ocasião</small><b>${esc(e.ocn||'Escolher')}</b><small>${e.data?esc(fmtD(e.data)):''}</small></button><button type="button" class="pk${e.hora?'':' falta'}" data-a="pkHr"><small>Hora</small><b>${esc(e.hora||'Escolher')}</b><small>${e.hora?(()=>{const n=S.enc.filter(x=>!x.rascunho&&x.id!==e.id&&x.data===e.data&&x.hora===e.hora).length;return n?n+' enc.':'livre'})():''}</small></button></div><div class="fld foc">Ocasião<div class="chs">${ocChips}</div></div><div class="fld fdt${DONO()&&!lim?'':' ro'}">Data${DONO()&&!lim?`<input class="dt" type="date" value="${esc(e.data||'')}" aria-label="Data de entrega">`:`<b class="dtx">📅 ${esc(e.data?diaLbl2(e.data):'—')}</b>`}</div><div class="fld fhr">Hora de recolha<div class="chs hrs">${hrChips}</div></div></section>`;
   // 2. Artigos
   const cats=[['','Todos']].concat(fq.length?[['__fav','⭐ Mais pedidos']]:[]).concat(gr.map(g=>[g,g]));
-  const sec2=`<section class="card sec arts" id="sec2"><h3><span class="n">2</span>Artigos</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="cats" role="tablist">${cats.map(([k,t])=>`<button type="button" data-cat="${esc(k)}" class="${aCat===k?'on':''}">${esc(t)}</button>`).join('')}</div>`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
+  const bsc=`<section class="card sec bsc" id="sec2h"><h3><span class="n">2</span>Artigos</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="cats" role="tablist">${cats.map(([k,t])=>`<button type="button" data-cat="${esc(k)}" class="${aCat===k?'on':''}">${esc(t)}</button>`).join('')}</div></section>`;
+  const sec2=`<section class="card sec arts" id="sec2">`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
   // 3. Resumo e pagamento
   const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><span class="sub" style="flex:1">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
   const sv=sinalV(e);
@@ -1892,7 +1941,7 @@ function vMesa(){
   const go=`<div class="fabar pos-go"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div>${pay.includes('class="pays"')?`<div class="pays pm" role="group" aria-label="Pagamento">${[['pago','💶','Pago'],['sinal','🪙','Sinal €'],['recolha','🛍️','Na recolha']].map(([k,ic,t])=>`<button type="button" data-a="posPag" data-i="${k}" class="${posPag===k?'on':''}" aria-pressed="${posPag===k}"><span>${ic}</span>${t}</button>`).join('')}</div>`:''}<button type="button" class="pri" data-a="posOk"><span>${reg?'Guardar e enviar para a cozinha':'Guardar alterações'}</span><b class="gt2">${eur(tot(e))}</b></button></div>`;
   const mini='';
   setTimeout(()=>document.querySelectorAll('.pos .chs').forEach(c=>{if(c.scrollWidth<=c.clientWidth+2)return;const o=c.querySelector('.pc.on');if(o)c.scrollLeft=o.offsetLeft-c.offsetLeft-c.clientWidth/2+o.offsetWidth/2}),0);
-  return `<div class="pos">${topo}<div class="pos-fix">${sec1}<aside class="pos-r">${sec3}${go}</aside></div>${sec2}</div><div style="height:130px" class="fsp"></div>`;
+  return `<div class="pos">${topo}<div class="pos-fix"><div class="pos-c">${sec1}${bsc}</div><aside class="pos-r">${sec3}${go}</aside></div>${sec2}</div><div style="height:130px" class="fsp"></div>`;
 }
 
 const un=n=>String(n).replace('.',',');
@@ -2173,8 +2222,10 @@ const ACT={
   tq:i=>{const[id,dd]=i.split('|'),a=S.art.find(x=>x.id===id),e=S.enc.find(x=>x.id===open);if(!a||!e||limOutro(e))return;
     if(+dd>0){if(a.un==='kg'){peso(a);return}addQ(a,1,true,'1');return}
     const x=(e.itens||[]).find(y=>y.aid===id&&(y.tipo||'1')==='1'&&!y.nota);if(x)ACT.q(x.id+'|-1')},
-  ocSel:i=>{const E=S.enc.find(x=>x.id===open);if(!E||limOutro(E))return;if(i==='__nova'){novaOc(E);return}if(i==='__del'){gerirOc();return}const o=ocs().find(x=>x.id===i);if(!o)return;E.oc=o.id;E.ocn=o.nome;E.data=ocData(o);commit()},
-  hrSel:i=>{const E=S.enc.find(x=>x.id===open);if(!E)return;if(i==='__agora'){const n=new Date();E.hora=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');commit();return}if(i==='__nova'){novaHora(E);return}if(i==='__del'){gerirHora();return}E.hora=i;commit()},
+  pkOc:()=>pkDlg('Ocasião',POSOC),
+  pkHr:()=>pkDlg('Hora de recolha',POSHR),
+  ocSel:i=>{pkFecha();const E=S.enc.find(x=>x.id===open);if(!E||limOutro(E))return;if(i==='__nova'){novaOc(E);return}if(i==='__del'){gerirOc();return}const o=ocs().find(x=>x.id===i);if(!o)return;E.oc=o.id;E.ocn=o.nome;E.data=ocData(o);commit()},
+  hrSel:i=>{pkFecha();const E=S.enc.find(x=>x.id===open);if(!E)return;if(i==='__agora'){const n=new Date();E.hora=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');commit();return}if(i==='__nova'){novaHora(E);return}if(i==='__del'){gerirHora();return}E.hora=i;commit()},
   cliSug:i=>{const c=SUG[+i],E=S.enc.find(x=>x.id===open);if(!c||!E)return;if(!E.rascunho&&dup(c.nome,E.id,E.estado)){aviso=msgDup(c.nome);render();return}E.cliente=c.nome;if(c.tel)E.tel=c.tel;SUG=[];commit()},
   busca:()=>abrirBusca(),
   menu:()=>menuDlg(),
