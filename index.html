@@ -855,7 +855,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.0',VERSAO_DATA='01/12/2026';
+const VERSAO='4.1',VERSAO_DATA='01/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1920,8 +1920,8 @@ function vEnc(){
   h+=`<div class="seg cs">${sg([['abertas','Em aberto <span class="cnt">'+cA+'</span>'],['pagas','Pagas <span class="cnt">'+cP+'</span>'],['todas','Todas <span class="cnt">'+ED.length+'</span>']],'flt',flt)}</div>`;
   h+=`<div class="srow"><label class="search"><input id="q" type="search" placeholder="Pesquisar…" title="Pesquisar por cliente, nº ou artigo" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar encomendas"></label><select id="fd" class="fdsel" aria-label="Dia"><option value="">Todos os dias</option>${ds.map(d=>`<option value="${d}"${fd===d?' selected':''}>${esc(diaLbl2(d))}</option>`).join('')}</select><button class="fbtn${fOpen||nf?' on':''}" data-a="fOpen" aria-label="Mais filtros" aria-expanded="${fOpen}">⚙︎${nf?'<span class="cnt">'+nf+'</span>':''}</button></div>`;
   if(fOpen)h+=`<div class="card fpanel"><label>Hora<select id="fh"><option value="">Todas as horas</option>${hs.map(x=>`<option${fh===x?' selected':''}>${x}</option>`).join('')}${sem?`<option value="__sem"${fh==='__sem'?' selected':''}>Sem hora</option>`:''}${ADMIN?'<option value="__del">− Eliminar hora…</option>':''}</select></label><label>Leitão<select id="fl">${[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']].map(([k,t])=>`<option value="${k}"${fl===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Ordenar<div class="seg cs" role="group" aria-label="Ordenar">${sg([['hora','Por hora'],['az','A–Z']],'ord',ord)}</div></label>${nf?'<div class="fx2"><span class="sub">'+nf+' filtro'+(nf>1?'s':'')+' ativo'+(nf>1?'s':'')+'</span><button class="mini" data-a="fClear">Limpar filtros</button></div>':''}</div>`;
-  h+=`<div class="tools">${ADMIN?'<button data-a="numMenu">🔢 Numerar</button>':''}${DONO()?'<button data-a="listaImp">🖨️ Imprimir</button>':''}<button data-a="mapa">📊 Mapa</button><button data-a="contas">💳 Contas${nDev?'<span class="cnt">'+nDev+'</span>':''}</button>${DONO()?'<button data-a="caixa">💰 Caixa</button>':''}</div>`;
-  if(ADMIN&&dps.length)h+=`<div class="cr"><button class="mini" data-a="corrigirNums" style="flex:1;border-color:var(--red);color:var(--red)">⚠️ Corrigir números repetidos (${dps.map(([n])=>n).join(', ')})</button></div>`;
+  if(DONO())h+=`<div class="tools">${ADMIN?'<button data-a="numMenu">🔢 Numerar</button>':''}${DONO()?'<button data-a="listaImp">🖨️ Imprimir</button>':''}<button data-a="mapa">📊 Mapa</button><button data-a="contas">💳 Contas${nDev?'<span class="cnt">'+nDev+'</span>':''}</button>${DONO()?'<button data-a="caixa">💰 Caixa</button>':''}</div>`;
+  if(DONO()&&dps.length)h+=`<div class="cr"><button class="mini" data-a="corrigirNums" style="flex:1;border-color:var(--red);color:var(--red)">⚠️ Corrigir números repetidos (${dps.map(([n])=>n).join(', ')})</button></div>`;
   if(!l.length)return h+`<div class="card empty">${ENC.length?(q||nf?'Nenhuma encomenda encontrada.<br><button data-a="fClear">Limpar pesquisa e filtros</button>':'Nenhuma encomenda nesta lista.'):'Ainda não há encomendas.<br><button class="pri" data-a="tab" data-i="reg">＋ Registar encomenda</button>'}</div>`;
   const grp=ord==='hora',all=!!fl;
   const card=e=>{const n=(e.itens||[]).length,P=pst(e);
@@ -2091,7 +2091,7 @@ function render(){
   if((tab==='art'||tab==='painel'||tab==='ana')&&!DONO()&&!emKit())tab='enc';
   document.getElementById('hd').textContent=hdData()+(DB?(SYNC?' · ● ligado':' · a ligar…'):' · só neste aparelho')+(DB&&MODO?' · '+MI[MODO]+' '+MN[MODO]:'')+(BKS?' · '+BKS:'');
   document.getElementById('hb').innerHTML=msgBtn()+'<button data-a="busca" aria-label="Pesquisar" title="Pesquisar (/ ou Ctrl+K)">🔍</button><button data-a="menu" aria-label="Menu" title="Menu">☰</button>';
-  document.getElementById('nav').innerHTML=emKit()?'':(DONO()?[['tab','painel','🗂️','Painel'],['tab','enc','🧾','Encomendas'],['tab','reg','＋','Nova'],['tab','art','🏷️','Artigos'],['tab','ana','📈','Análises'],['caixa','','💰','Caixa',1],['contas','','💳','Contas',1]]:[['tab','enc','🧾','Encomendas'],['tab','reg','＋','Nova'],['mapa','','📊','Produção',1],['contas','','💳','Contas',1]]).map(([a,i,ic,t,x])=>`<button data-a="${a}"${i?` data-i="${i}"`:''} class="${a==='tab'&&tab===i?'on':''}${i==='reg'?' novo':''}${x?' nx':''}" aria-label="${t}"${i==='reg'?' title="Nova encomenda (N)"':''}><span>${ic}</span>${t}</button>`).join('');
+  document.getElementById('nav').innerHTML=emKit()?'':(DONO()?[['tab','painel','🗂️','Painel'],['tab','enc','🧾','Encomendas'],['tab','reg','＋','Nova'],['tab','art','🏷️','Artigos'],['tab','ana','📈','Análises'],['caixa','','💰','Caixa',1],['contas','','💳','Contas',1]]:[['tab','enc','🧾','Encomendas'],['tab','reg','＋','Nova']]).map(([a,i,ic,t,x])=>`<button data-a="${a}"${i?` data-i="${i}"`:''} class="${a==='tab'&&tab===i?'on':''}${i==='reg'?' novo':''}${x?' nx':''}" aria-label="${t}"${i==='reg'?' title="Nova encomenda (N)"':''}><span>${ic}</span>${t}</button>`).join('');
   if(tab==='reg'&&!emKit())open=draft().id;
   const h=(emKit()?'':(tab==='art'||tab==='painel'||tab==='ana'?'':pronBan()))+(!emKit()&&tab==='enc'&&!open?bkBan():'')+(emKit()?vCozinha():tab==='painel'?vPainel():tab==='ana'?vAnalise():tab==='art'?vArt():tab==='reg'?vMesa():(open?vMesa():vEnc()));
   document.getElementById('app').innerHTML=h;kbanFix();
@@ -2290,7 +2290,7 @@ const ACT={
   tema:()=>{const t=TEMA(),n=t===''?'dark':t==='dark'?'light':'';try{if(n)localStorage.setItem('cda_tema',n);else localStorage.removeItem('cda_tema')}catch(e){}aplicaTema();aviso='Tema: '+(n==='dark'?'escuro':n==='light'?'claro':'automático (segue o telemóvel)')+'.';render()},
   fOpen:()=>{fOpen=!fOpen;render()},
   fClear:()=>{q='';fh='';fl='';ord='hora';fOpen=false;if(flt!=='abertas')flt='abertas';render()},
-  numMenu:()=>{if(!ADMIN)return;const d=document.getElementById('dlg'),temNum=S.enc.some(e=>!e.rascunho&&e.num);
+  numMenu:()=>{if(!DONO())return;const d=document.getElementById('dlg'),temNum=S.enc.some(e=>!e.rascunho&&e.num);
     d.innerHTML=`<h2>Numeração</h2><p class="sub">Números das encomendas (aparecem nos talões, etiquetas e na cozinha).</p><div class="opg"><button class="pri" id="n1">🔢 Numerar encomendas</button>${temNum?'<button class="full" id="n2">Tirar os números</button>':''}${S.numAnt?'<button class="full" id="n3">↩︎ Repor a numeração anterior</button>':''}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
     d.showModal();d.querySelector('#cx').onclick=()=>d.close();
     [['#n1','numerar'],['#n2','semNum'],['#n3','retomarNum']].forEach(([s,k])=>{const b=d.querySelector(s);if(b)b.onclick=()=>{d.close();ACT[k]()}})},
@@ -2314,7 +2314,7 @@ const ACT={
   pronta:i=>{if(!(emKit()||ADMIN))return;const e=S.enc.find(x=>x.id===String(i).split('|')[0]);if(!e)return;const[id0,kk]=String(i).split('|'),k=kk||(MODO==='forno'?'fornoOk':'pronta');e[k]=!e[k];if(e[k])e[k+'Em']=Date.now();else delete e[k+'Em'];commit()},
   chegou:i=>{if(emKit())return;const e=S.enc.find(x=>x.id===i);if(!e||limOutro(e))return;e.chegou=!e.chegou;if(e.chegou)e.chegouEm=Date.now();else delete e.chegouEm;commit()},
   delItem:i=>{const e=S.enc.find(x=>x.id===open);if(!e||limOutro(e))return;e.itens=(e.itens||[]).filter(x=>x.id!==i);commit()},
-  contas:()=>contasDlg(),
+  contas:()=>{if(MODO==='balcao'&&DB)return;contasDlg()},
   caixa:()=>caixaDlg(''),
   kfl:i=>{kF=i;render()},
   kl:i=>{kL=i;render()},
@@ -2323,7 +2323,7 @@ const ACT={
   entrar:i=>entrarDlg(i),
   dia:()=>diaEntradaDlg(),
   pins:()=>pinsDlg(),
-  mapa:()=>mapaDlg(S.diaTrab||''),
+  mapa:()=>{if(MODO==='balcao'&&DB)return;mapaDlg(S.diaTrab||'')},
   opcoes:i=>opcoesDlg(i),
   listaPdf:()=>{if(DONO())listaDlg('pdf')},
   listaImp:()=>{if(DONO())listaDlg('imp')},
@@ -2399,10 +2399,10 @@ function cmdAcoes(){
   const C=[],add=(ic,t,fn,kb)=>C.push({tipo:'cmd',ic,t,fn,kb:kb||''});
   if(!emKit()){add('＋','Nova encomenda',()=>ACT.tab('reg'),'N');add('🍖','Encomendas',()=>ACT.tab('enc'))}
   if(DONO()&&!emKit()){add('🗂️','Painel do back office',()=>ACT.tab('painel'));add('🏷️','Artigos e preços',()=>ACT.tab('art'));add('📈','Análises e ano anterior',()=>ACT.tab('ana'))}
-  if(!emKit()){add('📊','Mapa de produção',()=>ACT.mapa());add('💳','Contas e dívidas',()=>ACT.contas())}
+  if(!emKit()){if(MODO!=='balcao'){add('📊','Mapa de produção',()=>ACT.mapa());add('💳','Contas e dívidas',()=>ACT.contas())}}
   if(DONO())add('💰','Caixa do dia',()=>ACT.caixa());
   if(DONO())add('🖨️','Imprimir listas completas',()=>ACT.listaImp());
-  if(ADMIN){add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab())}
+  if(ADMIN){if(DONO())add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab())}
   if(DONO())add('📜','Histórico de alterações',()=>ACT.hist());
   if(!emKit())add('💾','Cópia de segurança',()=>ACT.bk());
   if(DB&&DONO())add('🔑','PINs dos modos',()=>ACT.pins());
