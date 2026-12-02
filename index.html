@@ -839,7 +839,8 @@ async function loginTry(modo,v){
   if(!dono&&!S.diaTrab)return'O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';
   if(dono){const er=await verDono(v);if(er)return er}
   else{
-    const alvo=pinDe(modo)||(modo==='balcao'?(PINR||PINH):null),alt=modo==='balcao'?PINR:null;
+    const livre=modo==='balcao'&&PINB==='livre';
+    const alvo=livre?null:(pinDe(modo)||(modo==='balcao'?(PINR||PINH):null)),alt=modo==='balcao'?PINR:null;
     if(alvo){
       if(Date.now()<bloq)return'Demasiadas tentativas. Espere um minuto.';
       const h=await hashPin(String(v.p1||'').trim());
@@ -879,7 +880,7 @@ function entrarDlg(modo){
   if(PINH===undefined){aviso='Sem ligação à base partilhada. Tente de novo dentro de instantes.';render();return}
   const d=document.getElementById('dlg'),dono=modo==='dono';
   if(!dono&&!S.diaTrab){aviso='O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';render();return}
-  const definir=dono&&!PINH,pede=dono||modo==='balcao'||!!pinDe(modo);
+  const definir=dono&&!PINH,pede=dono||(modo==='balcao'&&PINB!=='livre')||(modo!=='balcao'&&!!pinDe(modo));
   let pin='',p1='',step=1;
   const lab=()=>definir?(step===1?'Escolha o PIN do administrador (4 a 8 números)':'Repita o PIN'):(dono||(modo==='balcao'&&!PINB&&!PINR)?'PIN do administrador':'PIN do '+MN[modo].toLowerCase()+' (ou do administrador)');
   d.innerHTML=`<h2>${MI[modo]} Modo ${MN[modo].toLowerCase()}</h2><p class="sub">Dia de trabalho: <b>${S.diaTrab?esc(diaLbl2(S.diaTrab)):'todos os dias'}</b></p>${pede?`<p class="sub" id="plab" style="margin:12px 0 0"></p><div class="pind" id="pd" aria-live="polite"></div><div class="kp">${TECLAS}</div>`:''}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button>${pede?'':'<button type="button" class="pri" id="go">Entrar</button>'}</div>`;
@@ -890,7 +891,7 @@ function entrarDlg(modo){
   const entrar=async()=>{
     const er=await loginTry(modo,{p1:definir?p1:pin,p2:pin});
     if(er){fe.textContent=er;pin='';if(definir){step=1;p1=''}draw();return}
-    d.close();tab='enc';open=null;render()};
+    d.close();tab=modo==='dono'?'painel':'enc';open=null;render()};
   const ok=async()=>{
     if(definir&&step===1){if(!/^\d{4,8}$/.test(pin)){fe.textContent='O PIN tem de ter 4 a 8 números.';return}p1=pin;pin='';step=2;fe.textContent='';draw();return}
     await entrar()};
@@ -904,18 +905,18 @@ function pinsDlg(){
   const d=document.getElementById('dlg');
   const campo=(n,l)=>`<label>${l}<input name="${n}" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="vazio = manter"></label>`;
   const rm=(n,t,on)=>on?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:4px"><input type="checkbox" name="${n}" style="width:20px;height:20px;margin:0">Tirar o PIN do ${t}</label>`:'';
-  d.innerHTML=`<form id="f"><h2>🔑 PINs</h2><p class="sub">Cada modo tem o seu PIN e o PIN do administrador abre todos. Um modo sem PIN entra livremente.</p>${campo('pd','PIN do administrador')}${campo('pb','PIN do front office')}${rm('xb','front office',!!PINB)}${campo('pr','PIN antigo do registo (também abre o front office)')}${rm('xr','registo',!!PINR)}${campo('pc','PIN da cozinha')}${rm('xc','cozinha',!!PINC)}${campo('pf','PIN do forno')}${rm('xf','forno',!!PINF)}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Guardar</button></div></form>`;
+  d.innerHTML=`<form id="f"><h2>🔑 PINs</h2><p class="sub">Cada modo tem o seu PIN e o PIN do administrador abre todos. Um modo sem PIN entra livremente.</p>${campo('pd','PIN do administrador')}${campo('pb','PIN do front office')}<label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:6px;font-weight:600"><input type="checkbox" name="lb" style="width:22px;height:22px;margin:0"${PINB==='livre'?' checked':''}>Front office sem PIN (entra livremente)</label>${rm('xb','front office (passa a pedir o do administrador)',!!PINB&&PINB!=='livre')}${campo('pr','PIN antigo do registo (também abre o front office)')}${rm('xr','registo',!!PINR)}${campo('pc','PIN da cozinha')}${rm('xc','cozinha',!!PINC)}${campo('pf','PIN do forno')}${rm('xf','forno',!!PINF)}<p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Guardar</button></div></form>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();
   d.querySelector('#f').onsubmit=async ev=>{ev.preventDefault();
     const v=Object.fromEntries(new FormData(ev.target)),ok=/^\d{4,8}$/,fe=d.querySelector('#fe');
     for(const k of['pd','pb','pr','pc','pf'])if(v[k]&&!ok.test(String(v[k]).trim())){fe.textContent='Os PIN têm 4 a 8 números.';return}
-    const n={H:PINH,B:PINB,R:PINR,C:PINC,F:PINF};if(v.pb)n.B=await hashPin(v.pb.trim());if(v.xb)n.B=null;
+    const n={H:PINH,B:PINB,R:PINR,C:PINC,F:PINF};if(v.pb)n.B=await hashPin(v.pb.trim());if(v.xb)n.B=null;if(v.lb)n.B='livre';else if(n.B==='livre')n.B=null;
     if(v.pd)n.H=await hashPin(v.pd.trim());if(v.pr)n.R=await hashPin(v.pr.trim());if(v.pc)n.C=await hashPin(v.pc.trim());if(v.pf)n.F=await hashPin(v.pf.trim());
     if(v.xr)n.R=null;if(v.xc)n.C=null;if(v.xf)n.F=null;
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.3',VERSAO_DATA='02/12/2026';
+const VERSAO='4.4',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
