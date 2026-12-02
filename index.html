@@ -537,6 +537,69 @@ html.toque *:hover{transition:none}
  html.imprimeA4 #printArea .kpi{border:1px solid #999;padding:4pt 8pt;box-shadow:none;background:#fff}
  html.imprimeA4 #printArea *{color:#000!important;background:#fff!important}
 }
+/* ===== v3.7 · Nova encomenda: cliente | carrinho fixos lado a lado ===== */
+body:has(.pos) header .hbtn{display:none}
+.at .atb{min-height:66px}
+.atb .ox{font-size:12.5px;color:var(--ok);font-weight:700;line-height:1.25;margin-top:2px}
+.at.on{background:var(--card);background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+.pays.pm{display:none}
+@media (min-width:980px){
+ .pos{grid-template-columns:minmax(0,1fr) minmax(340px,400px)}
+ .pos-fix{display:contents}
+ .pos-top{grid-column:1;grid-row:1}
+ #sec1{grid-column:1;grid-row:2}
+ #sec2{grid-column:1;grid-row:3}
+ .pos-r{grid-column:2;grid-row:1/span 3}
+}
+@media (min-width:1500px){
+ .pos{grid-template-columns:minmax(330px,400px) minmax(0,1fr) minmax(360px,420px)}
+ .pos-top{grid-column:1/3;grid-row:1}
+ #sec1{grid-column:1;grid-row:2}
+ #sec2{grid-column:2;grid-row:2}
+ .pos-r{grid-column:3;grid-row:1/span 2}
+}
+@media (max-width:979px){
+ .pos-fix{position:sticky;top:var(--hh,60px);z-index:25;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;background:var(--bg);margin:0 -4px 10px;padding:6px 4px 8px;box-shadow:0 8px 12px -10px rgba(0,0,0,.35);height:min(46vh,340px)}
+ .pos-fix .sec{margin:0!important;padding:10px!important;overflow:auto;min-width:0;height:100%;box-sizing:border-box}
+ .pos-fix .sec h3{font-size:14px;margin:0 0 6px;gap:6px}
+ .pos-fix .sec h3 .n{width:20px;height:20px;font-size:11px}
+ .pos-fix .fld{font-size:0;margin-top:6px;gap:0}
+ .pos-fix .fld input{font-size:15px;min-height:40px;padding:0 9px;border-radius:10px}
+ .pos-fix .g2{grid-template-columns:1fr;gap:6px}
+ .pos-fix .fdt{display:none}
+ .pos-fix .chs{flex-wrap:nowrap;overflow-x:auto;margin:0;padding:2px 0;gap:5px;scrollbar-width:none}
+ .pos-fix .chs::-webkit-scrollbar{display:none}
+ .pos-fix .pc{min-width:64px;min-height:42px;padding:2px 6px;border-radius:10px;flex:none}
+ .pos-fix .pc b{font-size:13.5px}.pos-fix .pc small{font-size:10px}
+ .pos-fix .hrs{display:flex}
+ .pos-fix .csug button{min-height:40px;padding:4px 8px}.pos-fix .csug small{font-size:11px}
+ .pos-r{display:flex;flex-direction:column;min-width:0;height:100%}
+ .pos-r .res{display:flex;flex-direction:column;overflow:hidden}
+ .pos-r .res .lns{flex:1;overflow:auto;min-height:0;margin:0 -4px;padding:0 4px}
+ .pos-r .res .ln{padding:6px 0}
+ .pos-r .res .ln .top b{font-size:13.5px}
+ .pos-r .res .ctl{gap:4px;flex-wrap:nowrap}
+ .pos-r .res .ctl .sub{display:none}
+ .pos-r .res .ctl .sq{width:34px;min-width:34px;height:34px;min-height:34px;font-size:17px;padding:0}
+ .pos-r .res .ctl .qi{width:40px;min-width:0;min-height:34px;padding:0 2px;font-size:14px;text-align:center}
+ .pos-r .res .ctl .danger{margin-left:auto}
+ .pos-r .res .st{font-size:13px;padding:2px 0}
+ .pos-r .res .st.tt b{font-size:19px}.pos-r .res .st.tt span{font-size:14px}
+ .pos-r .res .pays,.pos-r .res .plab,.pos-r .res .row{display:none}
+ .pos-r .res .pst{margin-top:6px;padding:6px;font-size:13px}
+ .pos-r .vazio{font-size:13px}
+ .pays.pm{display:grid;margin:0 0 6px;gap:6px}
+ .pays.pm button{min-height:40px;flex-direction:row;font-size:13px;gap:4px;padding:2px 4px}
+ .pays.pm button span{font-size:15px}
+ .mped{display:none!important}
+}
+@media (max-width:599px){
+ .tiles{grid-template-columns:1fr 1fr}
+ .at{flex-direction:column;align-items:stretch}
+ .atb{min-height:62px;padding:8px 10px}
+}
+@media (max-width:979px){.pos~.fsp{height:200px!important}}
+@media (max-width:979px){.pos-fix .hx{display:none}}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -692,7 +755,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='3.6',VERSAO_DATA='01/12/2026';
+const VERSAO='3.7',VERSAO_DATA='01/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1807,7 +1870,7 @@ function vMesa(){
   const reg=tab==='reg',lim=!reg&&limOutro(e),fq=maisPedidos();
   const mainL=id=>it.find(x=>x.aid===id&&(x.tipo||'1')==='1'&&!x.nota);
   const prc=a=>a.un==='kg'?(a.preco?eur(a.preco)+'/kg':'sem preço'):([a.preco&&eur(a.preco),a.preco2&&'½ '+eur(a.preco2),a.preco4&&'¼ '+eur(a.preco4)].filter(Boolean).join(' · ')||'sem preço');
-  const tile=a=>{const m=mainL(a.id),n=m?m.qtd:0,ou=it.filter(x=>x.aid===a.id&&x!==m);return `<div class="at${n||ou.length?' on':''}" data-n="${esc(norm(a.nome+' '+a.grupo))}"><button type="button" class="atb" data-a="add" data-i="${a.id}"><b>${esc(a.nome)}</b><span>${prc(a)}</span>${ou.length?`<small class="ox">+ ${ou.map(x=>esc(qtxt(x))+(x.nota?' 📝':'')).join(' · ')}</small>`:''}</button>${lim?(n?`<div class="ats"><b>${qf(n)}</b></div>`:''):`<div class="ats"><button type="button" class="sq" data-a="tq" data-i="${a.id}|-1" aria-label="Menos ${esc(a.nome)}"${n?'':' disabled'}>−</button><b>${qf(n)}</b><button type="button" class="sq" data-a="tq" data-i="${a.id}|1" aria-label="Mais ${esc(a.nome)}">+</button></div>`}</div>`};
+  const tile=a=>{const its=it.filter(x=>x.aid===a.id);return `<div class="at${its.length?' on':''}" data-n="${esc(norm(a.nome+' '+a.grupo))}"><button type="button" class="atb" data-a="add" data-i="${a.id}"><b>${esc(a.nome)}</b><span>${prc(a)}</span>${its.length?`<small class="ox">✓ ${its.map(x=>esc(qtxt(x))+(x.nota?' 📝':'')).join(' · ')}</small>`:''}</button></div>`};
   const tit=reg?'Nova encomenda':(e.num?'Encomenda nº '+e.num:'Editar encomenda');
   const topo=`<div class="pos-top"><button type="button" class="ghost voltar" data-a="${reg?'cancReg':'voltar'}">← ${reg?'Cancelar':'Voltar'}</button><h2>${tit}</h2>${reg?'':`<span class="badge ${e.estado==='Paga'?'good':e.estado==='Entregue'?'warn':''}">${e.estado}</span>`}</div>`;
   // 1. Cliente e entrega
@@ -1825,11 +1888,11 @@ function vMesa(){
   else if(e.pagoAnt)pay=`<div class="pst ok">✔ Paga antecipadamente</div>`;
   else if(ADMIN&&!lim)pay=`<p class="sub plab">Pagamento</p><div class="pays" role="group" aria-label="Pagamento">${[['pago','💶','Pago na totalidade'],['sinal','🪙','Sinal (€)'],['recolha','🛍️','Pagar na recolha']].map(([k,ic,t])=>`<button type="button" data-a="posPag" data-i="${k}" class="${posPag===k?'on':''}" aria-pressed="${posPag===k}"><span>${ic}</span>${t}</button>`).join('')}</div>`;
   const tots=`${e.desconto>0?`<div class="st"><span>Subtotal</span><b>${eur(sub(e))}</b></div><div class="st"><span>Desconto</span><b style="color:var(--red)">− ${eur(Math.min(e.desconto,sub(e)))}</b></div>`:''}<div class="st tt"><span>Total</span><b>${eur(tot(e))}</b></div>${sv>0&&e.estado!=='Paga'?`<div class="st"><span>Sinal pago</span><b>− ${eur(sv)}</b></div><div class="st"><span>Falta pagar</span><b>${eur(porPagar(e))}</b></div>`:''}${DONO()?`<div class="row" style="justify-content:flex-start;margin-top:6px"><button type="button" class="mini" data-a="desconto">${e.desconto>0?'Alterar desconto':'Desconto (€)'}</button></div>`:''}`;
-  const sec3=`<section class="card sec res" id="ped"><h3><span class="n">3</span>Resumo e pagamento${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3><div class="lns">${linhas}</div>${tots}${pay}</section>`;
-  const go=`<div class="fabar pos-go"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div><button type="button" class="pri" data-a="posOk"><span>${reg?'Guardar e enviar para a cozinha':'Guardar alterações'}</span><b class="gt2">${eur(tot(e))}</b></button></div>`;
-  const mini=lim?'':`<div class="mped"><div class="mph"><button type="button" class="mpl" data-ir="ped" aria-label="Ver resumo">🧾 <b>${it.length}</b> artigo${it.length===1?'':'s'}</button><b class="mpt">${eur(tot(e))}</b><button type="button" class="mps" data-ir="pesq" aria-label="Procurar artigo">🔍 Procurar</button></div>${it.length?`<div class="mpc">${[...it].reverse().map(i=>`<span data-ir="ped">${esc(qtxt(i))} ${uD(nm(i))}</span>`).join('')}</div>`:''}</div>`;
+  const sec3=`<section class="card sec res" id="ped"><h3><span class="n">3</span>Carrinho<span class="hx"> e pagamento</span>${it.length?' <span class="cnt">'+it.length+'</span>':''}</h3><div class="lns">${linhas}</div>${tots}${pay}</section>`;
+  const go=`<div class="fabar pos-go"><div class="fhint" id="fhint">${reg?esc(faltaTxt(e)):''}</div>${pay.includes('class="pays"')?`<div class="pays pm" role="group" aria-label="Pagamento">${[['pago','💶','Pago'],['sinal','🪙','Sinal €'],['recolha','🛍️','Na recolha']].map(([k,ic,t])=>`<button type="button" data-a="posPag" data-i="${k}" class="${posPag===k?'on':''}" aria-pressed="${posPag===k}"><span>${ic}</span>${t}</button>`).join('')}</div>`:''}<button type="button" class="pri" data-a="posOk"><span>${reg?'Guardar e enviar para a cozinha':'Guardar alterações'}</span><b class="gt2">${eur(tot(e))}</b></button></div>`;
+  const mini='';
   setTimeout(()=>document.querySelectorAll('.pos .chs').forEach(c=>{if(c.scrollWidth<=c.clientWidth+2)return;const o=c.querySelector('.pc.on');if(o)c.scrollLeft=o.offsetLeft-c.offsetLeft-c.clientWidth/2+o.offsetWidth/2}),0);
-  return `${mini}<div class="pos">${topo}<div class="pos-l">${sec1}${sec2}</div><aside class="pos-r">${sec3}${go}</aside></div><div style="height:130px" class="fsp"></div>`;
+  return `<div class="pos">${topo}<div class="pos-fix">${sec1}<aside class="pos-r">${sec3}${go}</aside></div>${sec2}</div><div style="height:130px" class="fsp"></div>`;
 }
 
 const un=n=>String(n).replace('.',',');
