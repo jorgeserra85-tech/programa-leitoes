@@ -921,7 +921,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='4.7',VERSAO_DATA='02/12/2026';
+const VERSAO='4.8',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1532,8 +1532,9 @@ function talaoTXT(draw,cols){
   draw(D);rows.sort((a,b)=>a.y-b.y);
   return rows.map(r=>r.c.join('').replace(/\s+$/,'')).join('\n')+'\n\n\n';
 }
+const CORTE=()=>{try{return localStorage.getItem('cda_corte')!=='0'}catch(e){return true}};
 function imprimirTexto(txt){
-  if(TXTIMP()){try{const b=new Blob([String(txt).replace(/\r?\n/g,'\r\n')],{type:'text/plain'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+  if(TXTIMP()){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
   return new Promise(res=>{
     let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
@@ -2572,7 +2573,8 @@ document.addEventListener('contextmenu',e=>{if(TOQUE()&&e.target.closest&&e.targ
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.documentElement.classList.add('toque')},{passive:true});
 function menuDlg(){
   const d=document.getElementById('dlg'),keep=['Instalar a app no ecrã','Atualizar a app','Cópia de segurança','Histórico de alterações','PINs dos modos','Dia de trabalho','Mudar tema (automático / escuro / claro)','Trocar de modo'];
-  const it=cmdAcoes().filter(c=>keep.includes(c.t));it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste PC: os talões vão para o programa imprimir-talao e saem na impressora "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
+  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(TXTIMP())it.unshift({ic:CORTE()?'☑️':'⬜',t:'Cortar o papel no fim do talão',fn:()=>{try{localStorage.setItem('cda_corte',CORTE()?'0':'1')}catch(e){}aviso=CORTE()?'O papel passa a ser cortado no fim de cada talão.':'Corte do papel desligado.';render()}});
+  it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste PC: os talões vão para o programa imprimir-talao e saem na impressora "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
   if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
   d.innerHTML=`<h2>Menu</h2><div class="mlist"><button id="m-s"><span>🔍</span>Pesquisar tudo<kbd>/</kbd></button>${it.map((c,i)=>`<button data-m="${i}"><span>${c.ic}</span>${esc(c.t)}</button>`).join('')}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#m-s').onclick=()=>{d.close();abrirBusca()};
