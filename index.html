@@ -961,7 +961,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.4',VERSAO_DATA='03/12/2026';
+const VERSAO='7.5',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1390,6 +1390,16 @@ function listaDlg(modo){
 }
 
 const diaLbl2=x=>{const y=S.enc.find(e=>e.data===x&&e.ocn),o=ocs().find(o=>ocData(o)===x),n=y?y.ocn:(o?o.nome:'');return(n?n+' - ':'')+fmtD(x)};
+function prontaConf(i){
+  const[id0,kk]=String(i).split('|'),e=S.enc.find(x=>x.id===id0);if(!e)return;
+  const k=kk||(MODO==='forno'?'fornoOk':'pronta'),F=k==='fornoOk',desf=!!e[k];
+  const quem=(e.num?e.num+' · ':'')+(e.cliente||'Sem nome')+(e.hora?' · '+e.hora:'');
+  const d=document.getElementById('dlg');if(d.open)d.close();
+  d.innerHTML=`<h2>${desf?'↩︎ Desfazer?':F?'🔥 Forno pronto?':'✅ Está pronta?'}</h2><p style="margin:12px 0 0;font-size:20px;font-weight:700">${esc(quem)}</p><p class="sub" style="margin:6px 0 0">${desf?'A encomenda volta para "Por fazer".':F?'Confirma que os leitões desta encomenda saíram do forno.':'Confirma que esta encomenda está pronta.'}</p><div class="row" style="margin-top:18px"><button type="button" class="ghost" id="cn" style="min-height:56px;min-width:110px;font-size:18px">Não</button><button type="button" class="pri" id="cs" style="min-height:56px;flex:1;font-size:18px">${desf?'Sim, desfazer':F?'🔥 Sim, forno pronto':'✅ Sim, está pronta'}</button></div>`;
+  d.querySelector('#cn').onclick=()=>d.close();
+  d.querySelector('#cs').onclick=()=>{d.close();ACT.pronta(i,true)};
+  d.showModal();
+}
 function confirma(msg,fn){
   const d=document.getElementById('dlg');
   d.innerHTML=`<h2>Confirmar</h2><p style="margin:10px 0 0;font-size:17px">${esc(msg)}</p><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="ok">Confirmar</button></div>`;
@@ -2700,7 +2710,7 @@ const ACT={
   diaTrab:()=>{if(DONO())diaTrabDlg()},
   desconto:()=>descDlg(),
   pedido:()=>pedidoDlg(),
-  pronta:i=>{if(!(emKit()||ADMIN))return;const e=S.enc.find(x=>x.id===String(i).split('|')[0]);if(!e)return;const[id0,kk]=String(i).split('|'),k=kk||(MODO==='forno'?'fornoOk':'pronta');e[k]=!e[k];if(e[k])e[k+'Em']=Date.now();else delete e[k+'Em'];commit()},
+  pronta:(i,ok)=>{if(!(emKit()||ADMIN))return;if(emKit()&&ok!==true){prontaConf(i);return}const e=S.enc.find(x=>x.id===String(i).split('|')[0]);if(!e)return;const[id0,kk]=String(i).split('|'),k=kk||(MODO==='forno'?'fornoOk':'pronta');e[k]=!e[k];if(e[k])e[k+'Em']=Date.now();else delete e[k+'Em'];commit()},
   chegou:i=>{if(emKit())return;const e=S.enc.find(x=>x.id===i);if(!e||limOutro(e))return;e.chegou=!e.chegou;if(e.chegou)e.chegouEm=Date.now();else delete e.chegouEm;commit()},
   delItem:i=>{const e=S.enc.find(x=>x.id===open);if(!e||limOutro(e))return;e.itens=(e.itens||[]).filter(x=>x.id!==i);commit()},
   contas:()=>{if(MODO==='balcao'&&DB)return;contasDlg()},
