@@ -928,7 +928,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='5.7',VERSAO_DATA='02/12/2026';
+const VERSAO='5.8',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1528,7 +1528,8 @@ function imprimirImg(url){
     if(img.complete&&img.naturalWidth)go();else{img.onload=go;img.onerror=()=>fim(false)}
   });
 }
-const TXTIMP=()=>{try{return localStorage.getItem('cda_txt')==='1'}catch(e){return false}};
+const EH_MOVEL=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const TXTIMP=()=>{try{return !EH_MOVEL()&&localStorage.getItem('cda_txt')==='1'}catch(e){return false}};
 const TXTCOLS=()=>{try{return +(localStorage.getItem('cda_txtc')||42)}catch(e){return 42}};
 function talaoTXT(draw,cols){
   cols=cols||TXTCOLS();const M=4,CW=72,cw=CW/cols,rows=[];let pt=10;
@@ -2652,7 +2653,7 @@ function menuDlg(){
   const d=document.getElementById('dlg'),keep=['Instalar a app no ecrã','Atualizar a app','Cópia de segurança','Histórico de alterações','PINs dos modos','Dia de trabalho','Mudar tema (automático / escuro / claro)','Trocar de modo'];
   const it=cmdAcoes().filter(c=>keep.includes(c.t));if(!TXTIMP()&&DB)it.unshift({ic:FILA()?'☑️':'⬜',t:'Imprimir através do PC da caixa',fn:()=>{try{localStorage.setItem('cda_fila',FILA()?'0':'1')}catch(e){}aviso=FILA()?'Este aparelho passa a imprimir através do PC da caixa.':'Este aparelho volta a imprimir pela janela de impressão normal.';render()}});if(TXTOK())it.unshift({ic:AUTOCOZ()?'☑️':'⬜',t:'Imprimir na cozinha ao guardar nova encomenda',fn:()=>{try{localStorage.setItem('cda_autocoz',AUTOCOZ()?'0':'1')}catch(e){}aviso=AUTOCOZ()?'Cada nova encomenda passa a sair na impressora da cozinha.':'Impressão automática na cozinha desligada.';render()}});
   if(false)it.unshift({ic:CORTE()?'☑️':'⬜',t:'Cortar o papel no fim do talão',fn:()=>{try{localStorage.setItem('cda_corte',CORTE()?'0':'1')}catch(e){}aviso=CORTE()?'O papel passa a ser cortado no fim de cada talão.':'Corte do papel desligado.';render()}});
-  it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste PC: os talões vão para o programa imprimir-talao e saem na impressora "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
+  if(!EH_MOVEL())it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste PC: os talões vão para o programa imprimir-talao e saem na impressora "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
   if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
   d.innerHTML=`<h2>Menu</h2><div class="mlist"><button id="m-s"><span>🔍</span>Pesquisar tudo<kbd>/</kbd></button>${it.map((c,i)=>`<button data-m="${i}"><span>${c.ic}</span>${esc(c.t)}</button>`).join('')}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p>`;
   d.showModal();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#m-s').onclick=()=>{d.close();abrirBusca()};
