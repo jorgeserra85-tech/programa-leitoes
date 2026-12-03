@@ -772,6 +772,21 @@ nav:empty{display:none!important}
 .opg .ctab{background:var(--sun);border-color:var(--sun);color:#2a2410;font-weight:700}
 .opg .ctab:active{filter:brightness(.95)}
 .opg button{width:100%;margin:0;justify-content:center}
+/* v5.9 ativar/desativar artigo */
+.artvis{display:inline-flex;align-items:center;gap:6px;margin-top:10px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--card,#fff);font-size:15px;font-weight:600;color:var(--ink,#1d2b22);cursor:pointer;width:max-content;max-width:100%}
+.it.artoff .grow>b,.it.artoff .grow>.sub,.it.artoff .pr{opacity:.45}
+.it.artoff .artvis{background:#fdecea;border-color:#e8b4ae;color:#8a2a20}
+.it .grow{display:flex;flex-direction:column;align-items:flex-start}
+/* v6.0 anotação grande + atenção vermelho */
+details.nota{margin:14px 0 4px}
+details.nota>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:12px 16px;border:2px dashed #c99a2e;border-radius:14px;background:#fff8e6;font-size:19px;font-weight:700;color:#6b4e00;cursor:pointer}
+details.nota>summary::-webkit-details-marker{display:none}
+details.nota[open]>summary{border-style:solid;margin-bottom:10px}
+details.nota input{font-size:18px!important;min-height:52px;width:100%}
+.alertv{background:#fdecea;border:2px solid #c0392b;border-radius:14px;padding:16px 18px;margin:-4px 0 4px}
+.alertv h2{color:#b3261e;margin:0}
+.alertv p{margin:10px 0 0;font-size:19px;font-weight:700;color:#7a1b14}
+#dlg .pri.alertok{background:#b3261e;border-color:#b3261e;color:#fff}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -928,7 +943,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='5.8',VERSAO_DATA='02/12/2026';
+const VERSAO='6.0',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2107,7 +2122,7 @@ function vEnc(){
 function maisPedidos(){
   const ENC=S.enc.filter(e=>!e.rascunho);if(ENC.length<5)return[];
   const c=new Map();ENC.forEach(e=>(e.itens||[]).forEach(i=>{if(i.aid)c.set(i.aid,(c.get(i.aid)||0)+1)}));
-  return [...c.entries()].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).map(([id])=>S.art.find(a=>a.id===id)).filter(Boolean).slice(0,8);
+  return [...c.entries()].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).map(([id])=>S.art.find(a=>a.id===id)).filter(a=>a&&!a.off).slice(0,8);
 }
 let aCat='',posPag='recolha',posPagId=null,SUG=[],POSOC='',POSHR='',posStep=2,posStepId=null;
 function filtraArt(){
@@ -2140,7 +2155,7 @@ function faltaTxt(e,nome){const f=[];if(!(nome!=null?nome:e.cliente||'').trim())
 function vMesa(){
   const e=S.enc.find(x=>x.id===open);if(!e){open=null;return vEnc()}
   if(posPagId!==e.id){posPag='recolha';posPagId=e.id}
-  const it=e.itens||[],gr=[...new Set(S.art.map(a=>a.grupo))];
+  const it=e.itens||[],gr=[...new Set(S.art.filter(a=>!a.off).map(a=>a.grupo))];
   const reg=tab==='reg',lim=!reg&&limOutro(e),fq=maisPedidos();
   if(posStepId!==e.id){posStepId=e.id;posStep=reg&&!(e.cliente&&e.oc&&e.hora)?1:2}
   const dois=matchMedia('(min-width:980px)').matches;
@@ -2157,7 +2172,7 @@ function vMesa(){
   // 2. Artigos
   const cats=[['','Todos']].concat(fq.length?[['__fav','⭐ Mais pedidos']]:[]).concat(gr.map(g=>[g,g]));
   const bsc=`<section class="card sec bsc" id="sec2h"><h3><span class="n">2</span>Artigos</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="cats" role="tablist">${cats.map(([k,t])=>`<button type="button" data-cat="${esc(k)}" class="${aCat===k?'on':''}">${esc(t)}</button>`).join('')}</div></section>`;
-  const sec2=`<section class="card sec arts" id="sec2">`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
+  const sec2=`<section class="card sec arts" id="sec2">`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g&&!a.off).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
   // 3. Resumo e pagamento
   const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><span class="sub" style="flex:1">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
   const sv=sinalV(e);
@@ -2234,7 +2249,7 @@ function imprimirHTML(html){
 function vArt(){
   const gr=[...new Set(S.art.map(a=>a.grupo))];
   const pin=(a,f,l)=>`<label class="pr">${l?`<span class="sub">${l}</span>`:''}<input class="pi" data-id="${a.id}" data-f="${f}" inputmode="decimal" value="${a[f]?un(a[f]):''}" placeholder="0,00" aria-label="Preço ${l||'por kg'} de ${esc(a.nome)}"><span>€</span></label>`;
-  return `<div class="bar"><button class="pri" data-a="novoArt" style="flex:1">Novo artigo</button><button data-a="ordMode">${ordMode?'✔ Concluir':'↕ Ordenar'}</button></div>`+(gr.length?gr.map(g=>`<div class="card"><h3>${esc(g)}</h3>`+S.art.filter(a=>a.grupo===g).map(a=>`<div class="it"><div class="grow" data-a="editArt" data-i="${a.id}"><b>${esc(a.nome)}</b><span class="sub">${a.un==='kg'?'preço por kg':'preço por '+esc(a.un)}</span></div>${ordMode?`<div style="display:flex;gap:8px"><button class="sq" data-a="mover" data-i="${a.id}|-1" aria-label="Subir">↑</button><button class="sq" data-a="mover" data-i="${a.id}|1" aria-label="Descer">↓</button></div>`:`<div style="display:flex;flex-direction:column;gap:6px">${a.un==='kg'?pin(a,'preco',''):pin(a,'preco','1')+pin(a,'preco2','1/2')+pin(a,'preco4','1/4')}</div>`}</div>`).join('')+`</div>`).join(''):'<div class="empty">Sem artigos. Toque em Novo artigo.</div>')+`<p class="sub">Toque no preço para o alterar. Toque no nome para editar ou apagar o artigo.</p>`;
+  return `<div class="bar"><button class="pri" data-a="novoArt" style="flex:1">Novo artigo</button><button data-a="ordMode">${ordMode?'✔ Concluir':'↕ Ordenar'}</button></div>`+(gr.length?gr.map(g=>`<div class="card"><h3>${esc(g)}</h3>`+S.art.filter(a=>a.grupo===g).map(a=>`<div class="it${a.off?' artoff':''}"><div class="grow" data-a="editArt" data-i="${a.id}"><b>${esc(a.nome)}</b><span class="sub">${a.un==='kg'?'preço por kg':'preço por '+esc(a.un)}</span><button type="button" class="artvis" data-a="artOn" data-i="${a.id}" aria-pressed="${a.off?'false':'true'}">${a.off?'⬜ Oculto no front office':'☑️ Visível no front office'}</button></div>${ordMode?`<div style="display:flex;gap:8px"><button class="sq" data-a="mover" data-i="${a.id}|-1" aria-label="Subir">↑</button><button class="sq" data-a="mover" data-i="${a.id}|1" aria-label="Descer">↓</button></div>`:`<div style="display:flex;flex-direction:column;gap:6px">${a.un==='kg'?pin(a,'preco',''):pin(a,'preco','1')+pin(a,'preco2','1/2')+pin(a,'preco4','1/4')}</div>`}</div>`).join('')+`</div>`).join(''):'<div class="empty">Sem artigos. Toque em Novo artigo.</div>')+`<p class="sub">Toque no preço para o alterar. Toque no nome para editar ou apagar o artigo. O visto ☑️ mostra ou esconde o artigo no front office.</p>`;
 }
 function formArt(title,v,onSave,onDel){
   const d=document.getElementById('dlg');
@@ -2247,7 +2262,7 @@ function formArt(title,v,onSave,onDel){
 function alerta(m){
   const d=document.getElementById('dlg'),ok=/registada|guardadas/i.test(m);
   if(d.open)d.close();
-  d.innerHTML=`<h2>${ok?'Pronto':'Atenção'}</h2><p style="margin:10px 0 0;font-size:17px">${esc(m)}</p><div class="row"><button class="pri" id="ok" style="min-width:110px">OK</button></div>`;
+  d.innerHTML=ok?`<h2>Pronto</h2><p style="margin:10px 0 0;font-size:17px">${esc(m)}</p><div class="row"><button class="pri" id="ok" style="min-width:110px">OK</button></div>`:`<div class="alertv"><h2>⚠️ Atenção</h2><p>${esc(m)}</p></div><div class="row"><button class="pri alertok" id="ok" style="min-width:110px">OK</button></div>`;
   d.showModal();
   d.querySelector('#ok').onclick=()=>{d.close();if(/nome/i.test(m)){const n=document.querySelector('.nm');if(n)n.focus()}};
 }
@@ -2493,6 +2508,7 @@ const ACT={
   msg:()=>msgDlg(),
   hist:()=>histDlg(),
   tab:i=>{leave();tab=i;render();scrollTo(0,0)},
+  artOn:i=>{if(!DONO())return;const a=S.art.find(x=>x.id===i);if(!a)return;if(a.off)delete a.off;else a.off=true;commit()},
   novoArt:()=>DONO()&&formArt('Novo artigo',{grupo:'Outros',un:'dose'},v=>S.art.push({id:uid(),ord:ordN(),...v})),
   ordMode:()=>{ordMode=!ordMode;render()},
   ocasional:()=>ocasionalDlg(),
