@@ -804,6 +804,7 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .ana .adia h4{margin:0 0 4px;font-size:17px;padding:8px 10px;background:var(--bg2,#eef2ee);border-radius:10px}
 .ana .adia h4 small{font-weight:500}
 #dlg .pc.impoff.on{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
+#dlg .pc.buz.on{background:#e0a83a!important;border-color:#c98f1e!important;color:#3a2a00!important}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -960,7 +961,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.1',VERSAO_DATA='03/12/2026';
+const VERSAO='7.2',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1591,11 +1592,14 @@ function destDe(tipo){
     d.addEventListener('close',()=>res(r),{once:true})},60));
 }
 const IMPOFF=t=>!!t&&(IMP[t]||IMP_DEF[t])==='nao';
-function imprimirTipo(txt,grande,tipo){if(IMPOFF(tipo)){avisoImp('🚫 Impressão desligada para este talão (Back office › Impressoras).');return Promise.resolve(true)}return destDe(tipo).then(dest=>dest?imprimirTexto(txt,grande,dest):false)}
+const BUZ=t=>!!IMP['buz_'+t];
+function imprimirTipo(txt,grande,tipo){if(!IMPOFF(tipo)&&BUZ(tipo))txt='\x06'+txt;if(IMPOFF(tipo)){avisoImp('🚫 Impressão desligada para este talão (Back office › Impressoras).');return Promise.resolve(true)}return destDe(tipo).then(dest=>dest?imprimirTexto(txt,grande,dest):false)}
 function impDlg(){
   if(!DONO())return;const d=document.getElementById('dlg');if(d.open)d.close();const v=Object.assign({},IMP);
-  const pinta=()=>{d.innerHTML=`<h2>🖨️ Impressoras</h2><p class="sub">Escolha para onde vai cada talão. Vale para todos os aparelhos (no PC da caixa com o programa imprimir-talao). <b>🚫 Desligada</b> = esse talão não é impresso.</p>${IMP_TIPOS.map(([k,t])=>`<div class="fld" style="margin-top:12px">${t}<div class="chs" style="flex-wrap:wrap">${['caixa','cozinha','perguntar','nao'].map(o=>`<button type="button" class="pc${v[k]===o?' on':''}${o==='nao'?' impoff':''}" data-k="${k}" data-o="${o}" style="min-width:104px"><b>${IMP_NOME[o]}</b></button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:16px"><button class="ghost" id="ix">Cancelar</button><button class="pri" id="io">Guardar</button></div>`;
+  const pinta=()=>{d.innerHTML=`<h2>🖨️ Impressoras</h2><p class="sub">Escolha para onde vai cada talão. Vale para todos os aparelhos (no PC da caixa com o programa imprimir-talao). <b>🚫 Desligada</b> = esse talão não é impresso. <b>🔔 Buzina</b> = toca a buzina ligada à porta RJ11 dessa impressora quando o talão sai.</p>${IMP_TIPOS.map(([k,t])=>`<div class="fld" style="margin-top:12px">${t}<div class="chs" style="flex-wrap:wrap">${['caixa','cozinha','perguntar','nao'].map(o=>`<button type="button" class="pc${v[k]===o?' on':''}${o==='nao'?' impoff':''}" data-k="${k}" data-o="${o}" style="min-width:104px"><b>${IMP_NOME[o]}</b></button>`).join('')}<button type="button" class="pc buz${v['buz_'+k]?' on':''}" data-bz="${k}" style="min-width:104px"><b>🔔 Buzina ${v['buz_'+k]?'ligada':'desligada'}</b></button></div></div>`).join('')}<div class="fld" style="margin-top:14px">Testar a buzina<div class="chs" style="flex-wrap:wrap"><button type="button" class="pc" data-tb="cozinha" style="min-width:104px"><b>🔔 Cozinha</b></button><button type="button" class="pc" data-tb="caixa" style="min-width:104px"><b>🔔 Caixa</b></button></div></div><div class="row" style="margin-top:16px"><button class="ghost" id="ix">Cancelar</button><button class="pri" id="io">Guardar</button></div>`;
     d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{v[b.dataset.k]=b.dataset.o;pinta()});
+    d.querySelectorAll('[data-bz]').forEach(b=>b.onclick=()=>{const k='buz_'+b.dataset.bz;v[k]=!v[k];pinta()});
+    d.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>imprimirTexto('\x06',false,b.dataset.tb));
     d.querySelector('#ix').onclick=()=>d.close();
     d.querySelector('#io').onclick=async()=>{IMP=v;try{localStorage.setItem('cda_imp',JSON.stringify(v))}catch(e){}try{if(DB)await DB.doc('cfg/imp').set(v)}catch(e){}logA&&logA('Impressoras alteradas');d.close();aviso='Impressoras guardadas.';render()}};
   pinta();d.showModal();
@@ -1667,14 +1671,14 @@ function regTxt(e){let t=+e.reg||0;if(!t&&e.id){const x=parseInt(String(e.id).sl
 const AUTOCOZ=()=>{try{return localStorage.getItem('cda_autocoz')!=='0'}catch(e){return true}};
 function imprimirTexto(txt,grande,dest){
   if(!TXTIMP()&&FILA())return filaEnviar(txt,grande,dest);
-  if(TXTIMP()){try{const E=new TextEncoder(),parts=[];String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach(p=>{parts.push(new Uint8Array([0x1B,0x40].concat(grande?[0x1D,0x21,0x11]:[]))),p.split('\n').forEach((l,k)=>{const m=l.charCodeAt(0),pre=m===1?[0x1D,0x21,0x11,0x1B,0x45,0x01]:m===2?[0x1D,0x21,0x00,0x1B,0x45,0x00]:m===3?[0x1D,0x21,0x11,0x1B,0x45,0x00]:[];if(pre.length)l=l.slice(1);parts.push(new Uint8Array((k?[0x0D,0x0A]:[]).concat(pre)));String(l).split(/([\x04\x05])/).forEach(s=>{if(s==='\x04')parts.push(new Uint8Array([0x1D,0x42,0x01]));else if(s==='\x05')parts.push(new Uint8Array([0x1D,0x42,0x00]));else if(s)parts.push(E.encode(ascii(s)))})});parts.push(new Uint8Array([0x1B,0x45,0x00])),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
+  if(TXTIMP()){try{const E=new TextEncoder(),parts=[];let BZ=false;if(String(txt).charCodeAt(0)===6){BZ=true;txt=String(txt).slice(1)}const BZB=[0x1B,0x70,0x00,0x32,0xFA,0x1B,0x70,0x01,0x32,0xFA];if(BZ&&!String(txt).trim()){parts.push(new Uint8Array([0x1B,0x40].concat(BZB)))}String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach((p,pi)=>{parts.push(new Uint8Array([0x1B,0x40].concat(BZ&&!pi?BZB:[]).concat(grande?[0x1D,0x21,0x11]:[]))),p.split('\n').forEach((l,k)=>{const m=l.charCodeAt(0),pre=m===1?[0x1D,0x21,0x11,0x1B,0x45,0x01]:m===2?[0x1D,0x21,0x00,0x1B,0x45,0x00]:m===3?[0x1D,0x21,0x11,0x1B,0x45,0x00]:[];if(pre.length)l=l.slice(1);parts.push(new Uint8Array((k?[0x0D,0x0A]:[]).concat(pre)));String(l).split(/([\x04\x05])/).forEach(s=>{if(s==='\x04')parts.push(new Uint8Array([0x1D,0x42,0x01]));else if(s==='\x05')parts.push(new Uint8Array([0x1D,0x42,0x00]));else if(s)parts.push(E.encode(ascii(s)))})});parts.push(new Uint8Array([0x1B,0x45,0x00])),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
     const b=new Blob(parts,{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+(dest==='cozinha'?'cozinha':'caixa')+'-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     avisoImp(dest==='cozinha'?'🖨️ Enviado para a impressora da cozinha.':'🖨️ Enviado para a impressora da caixa.');return Promise.resolve(true)}catch(e){}}
   if(false){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
   return new Promise(res=>{
     let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
-    a.innerHTML='<pre class="ptxt"></pre>';a.firstChild.textContent=String(txt).replace(/[\x01-\x05]/g,'');document.documentElement.classList.add('imprime','imprimeTxt');
+    a.innerHTML='<pre class="ptxt"></pre>';a.firstChild.textContent=String(txt).replace(/[\x01-\x06]/g,'');document.documentElement.classList.add('imprime','imprimeTxt');
     let feito=false;const fim=ok=>{if(feito)return;feito=true;window.removeEventListener('afterprint',dep);setTimeout(()=>{document.documentElement.classList.remove('imprime','imprimeTxt');a.innerHTML=''},400);res(ok)};const dep=()=>fim(true);
     window.addEventListener('afterprint',dep);setTimeout(()=>{try{window.print();setTimeout(()=>fim(true),/iPhone|iPad|iPod/i.test(navigator.userAgent)?90000:1500)}catch(e){fim(false)}},80);
   });
