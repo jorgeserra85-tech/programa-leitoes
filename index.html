@@ -805,6 +805,10 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .ana .adia h4 small{font-weight:500}
 #dlg .pc.impoff.on{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
 #dlg .pc.buz.on{background:#e0a83a!important;border-color:#c98f1e!important;color:#3a2a00!important}
+/* v7.6 janela da encomenda */
+#dlg .row.ofim{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+#dlg .row.ofim .elp{min-height:40px;padding:6px 12px;font-size:14px;flex:0 0 auto;background:transparent}
+#dlg .row.ofim .fch{flex:1;min-height:60px;font-size:20px;max-width:none}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -961,7 +965,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.5',VERSAO_DATA='03/12/2026';
+const VERSAO='7.6',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1853,8 +1857,7 @@ function opcoesDlg(i){
   bt+=`<button id="o-ed" style="${bs}">${lim?'👁️ Ver / juntar artigos':'✏️ Editar'}</button>`;
   if(lim)bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
   if(ADMIN)bt+=`<button id="o-et" style="${bs}" hidden>🏷️ Etiqueta</button>`;
-  if(ADMIN)bt+=`<button class="danger" id="o-el" style="${bs}">🗑️ Eliminar</button>`;
-  d.innerHTML=`<h2>${esc(e.cliente||'Sem nome')}</h2><p class="sub">${esc(dataTxt(e))} · ${eur(tot(e))} · ${e.estado}${e.pagoAnt?' · 💶 pago antecipado':''}</p>${ctcHtml(e)}${lim?'<p class="sub" style="color:var(--red)">Esta encomenda não é do dia de trabalho: só pode ver e juntar artigos.</p>':''}${(e.itens||[]).length?`<div class="osum">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(nm(i))}</span></div>`).join('')}${e.desc?`<div class="sub" style="margin-top:4px">📝 ${esc(e.desc)}</div>`:''}</div>`:''}<div class="opg">${bt}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
+  d.innerHTML=`<h2>${esc(e.cliente||'Sem nome')}</h2><p class="sub">${esc(dataTxt(e))} · ${eur(tot(e))} · ${e.estado}${e.pagoAnt?' · 💶 pago antecipado':''}</p>${ctcHtml(e)}${lim?'<p class="sub" style="color:var(--red)">Esta encomenda não é do dia de trabalho: só pode ver e juntar artigos.</p>':''}${(e.itens||[]).length?`<div class="osum">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(nm(i))}</span></div>`).join('')}${e.desc?`<div class="sub" style="margin-top:4px">📝 ${esc(e.desc)}</div>`:''}</div>`:''}<div class="opg">${bt}</div><div class="row ofim">${ADMIN?'<button type="button" class="danger elp" id="o-el">🗑️ Eliminar</button>':''}<button type="button" class="pri fch" id="cx">Fechar</button></div>`;
   d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
   const pg=d.querySelector('#o-pg');if(pg)pg.onclick=()=>{d.close();if(paga){if(!ADMIN)return;if(dup(e.cliente,e.id,'Pendente')){aviso=msgDup(e.cliente);render();return}if((e.dividaPag||[]).length){aviso='Esta encomenda já tem pagamentos de dívida registados: não pode voltar a pendente.';render();return}logA('Voltou a pendente a encomenda de '+(e.cliente||'Sem nome')+' ('+eur(tot(e))+')');e.estado='Pendente';{const sn=(e.pagamentos||[]).filter(p=>p.s);['pagamentos','divida','dividaPag','troco','pagoEm'].forEach(k=>{delete e[k]});if(sn.length)e.pagamentos=sn}commit()}else if(e.pagoAnt){e.estado='Paga';e.pagoEm=Date.now();commit()}else pagarOrdem(e,false)};
@@ -1865,9 +1868,16 @@ function opcoesDlg(i){
   const ch=d.querySelector('#o-ch');if(ch)ch.onclick=()=>{d.close();ACT.chegou(i)};
   d.querySelector('#o-ed').onclick=()=>{d.close();ACT.abrir(i)};
   const et=d.querySelector('#o-et');if(et)et.onclick=()=>etqDlg(i);
-  const ct=d.querySelector('#o-ct');if(ct)ct.onclick=()=>{const e2=S.enc.find(x=>x.id===i);if(e2)imprimir80((d=>{if(d){d._txt=txtContaEnc(e2);d._tipo='conta'}return d})(pdfContaEnc(e2)),'conta-'+(norm(e2.cliente||'').replace(/[^a-z0-9]+/g,'-')||'cliente'),ct)};
+  const ct=d.querySelector('#o-ct');if(ct)ct.onclick=()=>{const e2=S.enc.find(x=>x.id===i);d.close();if(e2)imprimir80((d=>{if(d){d._txt=txtContaEnc(e2);d._tipo='conta'}return d})(pdfContaEnc(e2)),'conta-'+(norm(e2.cliente||'').replace(/[^a-z0-9]+/g,'-')||'cliente'),ct)};
   const el=d.querySelector('#o-el');
-  if(el)el.onclick=()=>{if(!ADMIN)return;if(!el.dataset.s){el.dataset.s=1;el.textContent='Confirmar eliminar';return}d.close();logA('Eliminou a encomenda de '+(e.cliente||'Sem nome')+(e.num?' (Nº '+e.num+')':'')+' · '+fmtD(e.data)+' · '+eur(tot(e)));S.enc=S.enc.filter(x=>x.id!==i);commit()};
+  if(el)el.onclick=()=>{if(!ADMIN)return;d.close();elimConf(e,()=>{logA('Eliminou a encomenda de '+(e.cliente||'Sem nome')+(e.num?' (Nº '+e.num+')':'')+' · '+fmtD(e.data)+' · '+eur(tot(e)));S.enc=S.enc.filter(x=>x.id!==i);commit()},()=>opcoesDlg(i))};
+}
+function elimConf(e,sim,nao){
+  const d=document.getElementById('dlg');if(d.open)d.close();
+  d.innerHTML=`<div class="alertv"><h2>🗑️ Eliminar encomenda?</h2><p>${esc((e.num?e.num+' · ':'')+(e.cliente||'Sem nome'))} · ${esc(fmtD(e.data))} · ${eur(tot(e))}</p></div><p class="sub" style="margin:10px 0 0">A encomenda é apagada em todos os aparelhos. Não dá para desfazer.</p><div class="row" style="margin-top:16px"><button type="button" class="ghost" id="en" style="min-height:56px;min-width:110px;font-size:18px">Não</button><button type="button" class="pri alertok" id="es" style="min-height:56px;flex:1;font-size:18px">🗑️ Sim, eliminar</button></div>`;
+  d.querySelector('#en').onclick=()=>{d.close();nao&&nao()};
+  d.querySelector('#es').onclick=()=>{d.close();sim()};
+  d.showModal();
 }
 const diaLbl=d=>{const x=S.enc.find(e=>e.data===d&&e.ocn);return(x?x.ocn+' - ':'')+fmtD(d)};
 let mHi='',mHf='',mSep=false,mTipo='q',mFmt='a4';
