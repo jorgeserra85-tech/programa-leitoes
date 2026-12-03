@@ -800,6 +800,9 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .ana .chs.anos{flex-wrap:wrap}
 .ana .chs.anos .pc{min-width:84px}
 .ana .anota{background:#fff8e6;border:1px solid #e9cf8a}
+.ana .adia{margin-top:14px}.ana .adia:first-of-type{margin-top:4px}
+.ana .adia h4{margin:0 0 4px;font-size:17px;padding:8px 10px;background:var(--bg2,#eef2ee);border-radius:10px}
+.ana .adia h4 small{font-weight:500}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -956,7 +959,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='6.4',VERSAO_DATA='03/12/2026';
+const VERSAO='6.5',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2279,22 +2282,24 @@ let anaCmp;
 const HIST_ALI={'Leitão cortado':['leitao cortado'],'Leitão inteiro direito':['leitao inteiro direito','leitao inteiro','leitao direito','leitao inteiro direito'],'Dose leitão':['dose leitao','dose de leitao','leitao dose','leitao doses'],'Leitão kg':['leitao kg','leitao ao kg','leitao (kg)'],'Vitela':['vitela','vitela assada'],'Lombo':['lombo','lombo assado'],'Rojões':['rojoes'],'Cabrito':['cabrito','cabrito assado'],'Bacalhau':['bacalhau','bacalhau assado'],'Filetes de polvo':['filetes de polvo','filetes polvo'],'Filetes de pescada':['filetes de pescada','filetes pescada'],'Batatas':['batatas','batata','batatas assadas','batatas fritas'],'Salada':['salada','salada mista'],'Arroz parolo':['arroz parolo'],'Arroz branco':['arroz branco']};
 const leitIt=i=>{if(!itLeit(i))return 0;const q=i.qtd*fatorQ(i);return i.un==='kg'?i.qtd/4:i.un==='dose'?q/5:(/direito|inteiro|cortado/.test(norm(base?base(i):i.nome))?q:0)};
 const leitHist=it=>{let l=0;Object.entries(it).forEach(([n,[u,q]])=>{if(!/^leit|^dose leit/i.test(norm(n)))return;l+=u==='kg'?q/4:u==='dose'?q/5:q});return l};
-function histOc(on){const md={'Véspera de Natal':'12-24','Natal':'12-25','Véspera de Ano Novo':'12-31','Ano Novo':'01-01'}[on];if(!md)return on;const o=ocs().find(o=>{try{return (o.data||(o.f?o.f(2000):'')).slice(5)===md}catch(e){return false}});return o?o.nome:on}
+function histOc(on){const md={'Véspera de Natal':'12-24','Natal':'12-25','Véspera de Ano Novo':'12-31','Ano Novo':'01-01'}[on];if(!md)return on;const o=ocs().find(o=>{try{return (o.data||(o.f?o.f(2000):'')).slice(5)===md}catch(e){return false}});if(o)return o.nome;const e=S.enc.find(e=>!e.rascunho&&e.ocn&&(e.data||'').slice(5)===md);return e?e.ocn:on}
 function histArt(nome,u){const al=HIST_ALI[nome]||[norm(nome)];const a=S.art.find(x=>al.includes(norm(x.nome)));return a?{k:a.id,nome:a.nome,un:a.un==='kg'?'kg':a.un}:{k:'h:'+norm(nome),nome,un:u}}
 function anaDados(ano,oc){
   const A=S.enc.filter(e=>!e.rascunho&&(e.data||'').slice(0,4)===String(ano)&&(!oc||norm(e.ocn||'')===oc));
   const ocM=new Map(),art=new Map();let T={n:0,v:0,l:0,app:A.length,hist:[]};
-  A.forEach(e=>{const k=e.ocn||'Sem ocasião',o=ocM.get(k)||{n:0,v:0,l:0};const v=tot(e),l=(e.itens||[]).reduce((s2,i)=>s2+leitIt(i),0);
-    o.n++;o.v+=v;o.l+=l;ocM.set(k,o);T.n++;T.v+=v;T.l+=l;
-    (e.itens||[]).forEach(i=>{const a=S.art.find(x=>x.id===i.aid),nm2=a?a.nome:(base?base(i):i.nome),kk=i.aid||norm(nm2),r=art.get(kk)||{nome:nm2,un:i.un==='kg'?'kg':(a&&a.un)||i.un,q:0,v:0};r.q+=i.qtd*fatorQ(i);r.v+=i.qtd*i.preco;art.set(kk,r)})});
+  const artOc=new Map(),aO=k=>{if(!artOc.has(k))artOc.set(k,new Map());return artOc.get(k)};
+  A.forEach(e=>{const k=e.ocn||'Sem ocasião',o=ocM.get(k)||{n:0,v:0,l:0,d:new Set()};const v=tot(e),l=(e.itens||[]).reduce((s2,i)=>s2+leitIt(i),0);
+    o.n++;o.v+=v;o.l+=l;if(e.data)o.d.add(e.data);ocM.set(k,o);T.n++;T.v+=v;T.l+=l;const M2=aO(k);
+    (e.itens||[]).forEach(i=>{const a=S.art.find(x=>x.id===i.aid),nm2=a?a.nome:(base?base(i):i.nome),kk=i.aid||norm(nm2),mk=()=>({nome:nm2,un:i.un==='kg'?'kg':(a&&a.un)||i.un,q:0,v:0}),r=art.get(kk)||mk(),r2_=M2.get(kk)||mk();r.q+=i.qtd*fatorQ(i);r.v+=i.qtd*i.preco;art.set(kk,r);r2_.q+=i.qtd*fatorQ(i);r2_.v+=i.qtd*i.preco;M2.set(kk,r2_)})});
   const H=HIST[String(ano)]||{},jaApp=new Set(A.map(e=>norm(e.ocn||'')));
   Object.entries(H).forEach(([on0,d])=>{const on=histOc(on0);
     if(oc&&norm(on)!==oc)return;if(jaApp.has(norm(on)))return;
-    const l=leitHist(d.i);ocM.set(on,{n:null,v:null,l,hist:true,nota:d.nota||''});T.l+=l;T.hist.push(on);
-    Object.entries(d.i).forEach(([n,[u,q]])=>{const h=histArt(n,u),r=art.get(h.k)||{nome:h.nome,un:h.un,q:0,v:0};r.q+=q;if(r.v!==null&&!A.length)r.v=null;art.set(h.k,r)});
+    const md={'Véspera de Natal':'12-24','Natal':'12-25','Véspera de Ano Novo':'12-31','Ano Novo':'01-01'}[on0]||(on0==='Páscoa'?pascoa(+ano).slice(5):'');
+    const l=leitHist(d.i);ocM.set(on,{n:null,v:null,l,hist:true,nota:d.nota||'',d:new Set(md?[ano+'-'+md]:[])});T.l+=l;T.hist.push(on);const M2=aO(on);
+    Object.entries(d.i).forEach(([n,[u,q]])=>{const h=histArt(n,u),r=art.get(h.k)||{nome:h.nome,un:h.un,q:0,v:0};r.q+=q;if(r.v!==null&&!A.length)r.v=null;art.set(h.k,r);const r3=M2.get(h.k)||{nome:h.nome,un:h.un,q:0,v:null};r3.q+=q;M2.set(h.k,r3)});
   });
   if(!A.length&&T.hist.length){T.n=null;T.v=null}
-  return{T,ocM,art};
+  return{T,ocM,art,artOc};
 }
 function vAnalise(){
   const anoS=new Set(S.enc.filter(e=>!e.rascunho&&e.data).map(e=>+e.data.slice(0,4)));Object.keys(HIST).forEach(y=>anoS.add(+y));
@@ -2314,8 +2319,16 @@ function vAnalise(){
   const z0={n:0,v:0,l:0},zN={n:null,v:null,l:0},zX=X.T.n===null?zN:z0,zY=Y&&Y.T.n===null?zN:z0;
   const tOc=ocs2.length?`<table class="atab"><thead><tr><th>Ocasião</th><th>${hd('Encomendas')}</th><th>${hd('Valor')}</th><th>${hd('Leitões')}</th></tr></thead><tbody>${ocs2.map(k=>{const a=X.ocM.get(k)||zX,b=(Y&&Y.ocM.get(k))||zY;const nt=[a.nota,b.nota].filter(Boolean);return `<tr><td>${esc(k)}${a.hist||b.hist?' <small class="sub">📄</small>':''}${nt.length?`<br><small class="sub">${esc(nt[0])}</small>`:''}</td><td>${cel(a.n,b.n,v=>v)}</td><td>${cel(a.v,b.v,v=>eur(r2(v)))}</td><td>${cel(a.l,b.l,v=>qf(Math.round(v*10)/10))}</td></tr>`}).join('')}</tbody></table>`:'<p class="sub">Sem dados.</p>';
   const sq=m=>(m&&m.v)||0;
-  const keys=[...new Set([...X.art.keys(),...(Y?Y.art.keys():[])])].sort((a,b)=>sq(X.art.get(b))-sq(X.art.get(a))||(((X.art.get(b)||{}).q||0)-((X.art.get(a)||{}).q||0))||(((Y&&Y.art.get(b))||{}).q||0)-(((Y&&Y.art.get(a))||{}).q||0));
-  const tArt=keys.length?`<table class="atab"><thead><tr><th>Artigo</th><th>${hd('Quantidade')}</th><th>${hd('Valor')}</th></tr></thead><tbody>${keys.map(k=>{const a=X.art.get(k)||{q:0,v:X.T.v===null?null:0},b=(Y&&Y.art.get(k))||{q:0,v:Y&&Y.T.v===null?null:0},r=X.art.get(k)||Y.art.get(k);return `<tr><td>${esc(r.nome)} <small class="sub">${esc(r.un||'')}</small></td><td>${cel(a.q,b.q,v=>qf(r2(v)))}</td><td>${cel(a.v,b.v,v=>eur(r2(v)))}</td></tr>`}).join('')}</tbody></table>`:'';
+  const mdO=k=>{const ds=[...((X.ocM.get(k)||{}).d||[]),...(((Y&&Y.ocM.get(k))||{}).d||[])];return ds.length?ds.map(x=>x.slice(5)).sort()[0]:'99'};
+  const dt=(m,y)=>{const d=[...((m&&m.d)||[])].sort();return d.length?d.map(x=>fmtD(x)).join(', '):''};
+  const ocsD=[...ocs2].sort((a,b)=>mdO(a).localeCompare(mdO(b))||a.localeCompare(b));
+  const bloco=k=>{const MA=X.artOc.get(k)||new Map(),MB=(Y&&Y.artOc.get(k))||new Map(),oa=X.ocM.get(k),ob=Y&&Y.ocM.get(k);
+    const ks=[...new Set([...MA.keys(),...MB.keys()])].sort((a,b)=>sq(MA.get(b))-sq(MA.get(a))||(((MA.get(b)||{}).q||0)-((MA.get(a)||{}).q||0))||(((MB.get(b)||{}).q||0)-((MB.get(a)||{}).q||0)));
+    if(!ks.length)return'';
+    const vA=oa&&oa.v===null?null:0,vB=ob&&ob.v===null?null:0,semV=(!oa||oa.v===null)&&(!ob||ob.v===null);
+    const ds=[dt(oa),Y?dt(ob):''].filter(Boolean).join(' · ');
+    return `<div class="adia"><h4>${esc(k)}${ds?` <small class="sub">${esc(ds)}</small>`:''}</h4><table class="atab"><thead><tr><th>Artigo</th><th>${hd('Quantidade')}</th>${semV?'':`<th>${hd('Valor')}</th>`}</tr></thead><tbody>${ks.map(kk=>{const a=MA.get(kk)||{q:0,v:vA},b=MB.get(kk)||{q:0,v:vB},r=MA.get(kk)||MB.get(kk);return `<tr><td>${esc(r.nome)} <small class="sub">${esc(r.un||'')}</small></td><td>${cel(a.q,b.q,v=>qf(r2(v)))}</td>${semV?'':`<td>${cel(a.v,b.v,v=>eur(r2(v)))}</td>`}</tr>`}).join('')}</tbody></table></div>`};
+  const tArt=ocsD.map(bloco).join('')||'<p class="sub">Sem dados.</p>';
   const hs=[[anaAno,X],[cmp,Y]].filter(([,d])=>d&&d.T.hist.length);
   const nota=hs.length?`<div class="card anota"><b>📄 Dados do Excel</b><p class="sub" style="margin:4px 0 0">${hs.map(([y,d])=>`${y}: ${esc(d.T.hist.join(', '))}`).join(' · ')} — vêm dos mapas do ficheiro de faturação. Têm quantidades e leitões, mas não o número de encomendas nem valores (aparece —).</p></div>`:'';
   const nEnc=y=>S.enc.filter(e=>!e.rascunho&&(e.data||'').slice(0,4)===String(y)).length,sub=y=>{const n=nEnc(y);return n?n+' enc.':HIST[String(y)]?'Excel':'—'};
@@ -2324,7 +2337,7 @@ function vAnalise(){
   <div class="fld">Comparar com<div class="chs anos"><button type="button" class="pc${!cmp?' on':''}" data-a="anaCmp" data-i="0"><b>Não</b><small>só ${anaAno}</small></button>${anos.filter(a=>a!==anaAno).map(a=>`<button type="button" class="pc${a===cmp?' on':''}" data-a="anaCmp" data-i="${a}"><b>${a}</b><small>${sub(a)}</small></button>`).join('')}</div></div>
   <div class="fld">Ocasião<div class="cats" style="margin:0"><button type="button" class="${anaOc?'':'on'}" data-a="anaOc" data-i="">Todas</button>${ocN.map(([k,n])=>`<button type="button" class="${anaOc===k?'on':''}" data-a="anaOc" data-i="${esc(k)}">${esc(n)}</button>`).join('')}</div></div></div>
   ${nota}<div class="kpis">${kp('Encomendas',X.T.n,Y&&Y.T.n,v=>v)}${kp('Faturado',X.T.v,Y&&Y.T.v,v=>eur(r2(v)))}${kp('Leitões',X.T.l,Y&&Y.T.l,v=>qf(Math.round(v*10)/10))}${kp('Valor médio',X.T.n?X.T.v/X.T.n:(X.T.n===null?null:0),Y?(Y.T.n?Y.T.v/Y.T.n:(Y.T.n===null?null:0)):null,v=>eur(r2(v)))}</div>
-  <div class="card" id="anaOc"><h3>Por ocasião</h3>${tOc}</div><div class="card" id="anaArt"><h3>Por artigo</h3>${tArt}</div></div>`;
+  <div class="card" id="anaOc"><h3>Por ocasião</h3>${tOc}</div><div class="card" id="anaArt"><h3>Por artigo, em cada dia</h3>${tArt}</div></div>`;
 }
 function imprimirHTML(html){
   if(EH_MOVEL()){
