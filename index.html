@@ -765,6 +765,13 @@ nav:empty{display:none!important}
  html.imprimeTxt #printArea{display:block!important}
  html.imprimeTxt #printArea .ptxt{font:10pt/1.2 "Courier New",Consolas,monospace;color:#000!important;background:#fff!important;margin:0;padding:0;white-space:pre}
 }
+#dlg [hidden]{display:none!important}
+.toastimp{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+/* ===== v5.6 · Conta ao lado de Pagar ===== */
+.opg .pri.half{grid-column:auto}
+.opg .ctab{background:var(--sun);border-color:var(--sun);color:#2a2410;font-weight:700}
+.opg .ctab:active{filter:brightness(.95)}
+.opg button{width:100%;margin:0;justify-content:center}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -841,7 +848,7 @@ async function verDono(v){
 async function loginTry(modo,v){
   if(PINH===undefined)return'Sem ligação à base partilhada. Tente de novo dentro de instantes.';
   const dono=modo==='dono';
-  if(!dono&&!S.diaTrab)return'O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';
+  if(!dono&&!S.diaTrab)return'O dia de trabalho ainda não está definido. Entre no Back office e defina-o em 📅 Dia de trabalho.';
   if(dono){const er=await verDono(v);if(er)return er}
   else{
     const livre=modo==='balcao'&&PINB==='livre';
@@ -884,7 +891,7 @@ function diaEntradaDlg(){
 function entrarDlg(modo){
   if(PINH===undefined){aviso='Sem ligação à base partilhada. Tente de novo dentro de instantes.';render();return}
   const d=document.getElementById('dlg'),dono=modo==='dono';
-  if(!dono&&!S.diaTrab){aviso='O dia de trabalho ainda não está definido. Toque em "Dia de trabalho" (precisa do PIN do administrador).';render();return}
+  if(!dono&&!S.diaTrab){aviso='O dia de trabalho ainda não está definido. Entre no Back office e defina-o em 📅 Dia de trabalho.';render();return}
   const definir=dono&&!PINH,pede=dono||(modo==='balcao'&&PINB!=='livre')||(modo!=='balcao'&&!!pinDe(modo));
   let pin='',p1='',step=1;
   const lab=()=>definir?(step===1?'Escolha o PIN do administrador (4 a 8 números)':'Repita o PIN'):(dono||(modo==='balcao'&&!PINB&&!PINR)?'PIN do administrador':'PIN do '+MN[modo].toLowerCase()+' (ou do administrador)');
@@ -921,11 +928,11 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='5.0',VERSAO_DATA='02/12/2026';
+const VERSAO='5.7',VERSAO_DATA='02/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
-  return `<div class="wrapI"><div class="card ticket dtile"><div><small class="sub">Dia de trabalho</small><b>${dia?esc(dia):'ainda não definido'}</b></div><button data-a="dia">📅 ${dia?'Alterar':'Definir'}</button></div><div class="modos m2">${['balcao','dono'].map(b).join('')}</div><p class="sub mlab">Produção</p><div class="modos m2 prod">${['cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:14px 0 0;text-align:center">Cada modo tem o seu PIN. O PIN da administração abre todos.</p>${DB?'<button class="ghost sairapp" data-a="sairApp">🚪 Sair da app</button>':''}<p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
+  return `<div class="wrapI"><div class="card ticket dtile"><div><small class="sub">Dia de trabalho</small><b>${dia?esc(dia):'ainda não definido'}</b></div></div><div class="modos m2">${['balcao','dono'].map(b).join('')}</div><p class="sub mlab">Produção</p><div class="modos m2 prod">${['cozinha','forno'].map(b).join('')}</div><p class="sub" style="margin:14px 0 0;text-align:center">Cada modo tem o seu PIN. O PIN da administração abre todos.</p>${DB?'<button class="ghost sairapp" data-a="sairApp">🚪 Sair da app</button>':''}<p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
 }
 
 function wErr(err){const c=err&&err.code;if(wErr.t)return;wErr.t=1;setTimeout(()=>{wErr.t=0},4000);
@@ -975,6 +982,8 @@ async function iniciarSync(){
     if(d&&!(f&&!d&&loc)){S.oc=d.oc||[];S.hr=d.hr||[];S.ocOff=d.ocOff||[];S.hrOff=d.hrOff||[];S.diaTrab=d.diaTrab||'';S.numAnt=d.numAnt||null;S.log=d.log||[];last.cfg=JSON.stringify({oc:S.oc,hr:S.hr,ocOff:S.ocOff,hrOff:S.hrOff,diaTrab:S.diaTrab,numAnt:S.numAnt||null,log:S.log})}
     chk();if(SYNC)softRender()},err);
   DB.collection('msg').onSnapshot(msgOnSnap,()=>{});
+  try{DB.collection('cfg').onSnapshot(filaServidor,()=>{})}catch(e){}
+  try{DB.doc('cfg/imp').onSnapshot(sn=>{if(sn&&sn.exists){IMP=Object.assign({},IMP_DEF,sn.data());try{localStorage.setItem('cda_imp',JSON.stringify(IMP))}catch(e){}}},()=>{})}catch(e){}
 }
 let flt='abertas',q='',tab='enc',open=null,aviso='',ord='hora',fh='',fd='',fl='';
 let fOpen=false,fdTouched=false,aQ='',kFalOpen=true,cmdSel=0,cmdRes=[];
@@ -1328,7 +1337,7 @@ function listaDlg(modo){
   const x=fd&&l.find(e=>e.data===fd),tit=[x?((x.ocn?x.ocn+' - ':'')+fmtD(fd)):'',fh&&fh!=='__sem'?'Hora '+fh:'',fl==='com'?'Com leitão':fl==='sem'?'Sem leitão':''].filter(Boolean).join(' / ');
   const imp=modo==='imp',d=document.getElementById('dlg');
   const ck=(id,t)=>`<label style="display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="${id}" style="width:22px;height:22px;margin:0;accent-color:var(--pine)">${t}</label>`;
-  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option><option value="e70">🏷️ Etiqueta 50×70 mm</option><option value="e30">🏷️ Etiqueta 50×30 mm</option><option value="ec">🏷️ Etiqueta papel corrido 50 mm</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx">📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx" hidden>📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
   const m=d.querySelector('#pm'),tl2=()=>d.querySelector('#fm').value==='tl';
@@ -1339,7 +1348,7 @@ function listaDlg(modo){
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
       await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
-  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTIMP()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTexto(txtCozinha(l,pp,ph),true);return}m.textContent='A preparar a impressão…';
+  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTipo(txtCozinha(l,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
     m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
@@ -1532,11 +1541,54 @@ function talaoTXT(draw,cols){
   draw(D);rows.sort((a,b)=>a.y-b.y);
   return rows.map(r=>r.c.join('').replace(/\s+$/,'')).join('\n')+'\n\n\n';
 }
-const CORTE=()=>{try{return localStorage.getItem('cda_corte')!=='0'}catch(e){return true}};
-function imprimirTexto(txt,grande){
+const CORTE=()=>true;
+
+const IMP_TIPOS=[['nova','Nova encomenda (ao guardar)'],['lista','Lista de encomendas (Imprimir)'],['conta','Conta do cliente (🧾 Conta)'],['corrente','Conta corrente / dívidas'],['mapa','Mapa de produção']];
+const IMP_DEF={nova:'cozinha',lista:'cozinha',conta:'caixa',corrente:'caixa',mapa:'caixa'};
+let IMP=(()=>{try{return Object.assign({},IMP_DEF,JSON.parse(localStorage.getItem('cda_imp')||'{}'))}catch(e){return Object.assign({},IMP_DEF)}})();
+const IMP_NOME={caixa:'🧾 Caixa',cozinha:'🍳 Cozinha',perguntar:'❓ Perguntar'};
+function destDe(tipo){
+  const v=IMP[tipo]||IMP_DEF[tipo]||'caixa';
+  if(v!=='perguntar')return Promise.resolve(v);
+  return new Promise(res=>setTimeout(()=>{const d=document.getElementById('dlg');if(d.open)d.close();
+    d.innerHTML=`<h2>🖨️ Imprimir onde?</h2><div class="pays" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 12px"><button type="button" data-d="caixa" style="min-height:70px;font-size:17px">🧾 Caixa</button><button type="button" data-d="cozinha" style="min-height:70px;font-size:17px">🍳 Cozinha</button></div><div class="row"><button class="ghost" id="dx">Cancelar</button></div>`;
+    d.showModal();let r=null;d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{r=b.dataset.d;d.close()});d.querySelector('#dx').onclick=()=>d.close();
+    d.addEventListener('close',()=>res(r),{once:true})},60));
+}
+function imprimirTipo(txt,grande,tipo){return destDe(tipo).then(dest=>dest?imprimirTexto(txt,grande,dest):false)}
+function impDlg(){
+  if(!DONO())return;const d=document.getElementById('dlg');if(d.open)d.close();const v=Object.assign({},IMP);
+  const pinta=()=>{d.innerHTML=`<h2>🖨️ Impressoras</h2><p class="sub">Escolha para onde vai cada talão. Vale para todos os aparelhos (no PC da caixa com o programa imprimir-talao).</p>${IMP_TIPOS.map(([k,t])=>`<div class="fld" style="margin-top:12px">${t}<div class="chs" style="flex-wrap:wrap">${['caixa','cozinha','perguntar'].map(o=>`<button type="button" class="pc${v[k]===o?' on':''}" data-k="${k}" data-o="${o}" style="min-width:104px"><b>${IMP_NOME[o]}</b></button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:16px"><button class="ghost" id="ix">Cancelar</button><button class="pri" id="io">Guardar</button></div>`;
+    d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{v[b.dataset.k]=b.dataset.o;pinta()});
+    d.querySelector('#ix').onclick=()=>d.close();
+    d.querySelector('#io').onclick=async()=>{IMP=v;try{localStorage.setItem('cda_imp',JSON.stringify(v))}catch(e){}try{if(DB)await DB.doc('cfg/imp').set(v)}catch(e){}logA&&logA('Impressoras alteradas');d.close();aviso='Impressoras guardadas.';render()}};
+  pinta();d.showModal();
+}
+
+function avisoImp(m){const d=document.getElementById('dlg');if(d&&d.open){const t=document.createElement('div');t.className='toastimp';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600);return}aviso=m;render()}
+const FILA=()=>{try{return !TXTIMP()&&!!DB&&localStorage.getItem('cda_fila')!=='0'}catch(e){return false}};
+const TXTOK=()=>TXTIMP()||FILA();
+let FILA_VISTO=new Set();
+function filaEnviar(txt,grande,dest){
+  const id='fila-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  try{DB.doc('cfg/'+id).set({txt:String(txt),grande:!!grande,dest:dest||'caixa',t:Date.now(),de:MN[MODO]||''})}catch(e){aviso='Não foi possível enviar para a impressora.';render();return Promise.resolve(false)}
+  avisoImp(dest==='cozinha'?'🖨️ Enviado para a impressora da cozinha (PC da caixa).':'🖨️ Enviado para a impressora da caixa (PC da caixa).');return Promise.resolve(true);
+}
+function filaServidor(sn){
+  if(!TXTIMP()||!sn||!sn.docs)return;
+  sn.docs.filter(d=>String(d.id).startsWith('fila-')).sort((a,b)=>(a.data().t||0)-(b.data().t||0)).forEach(d=>{
+    if(FILA_VISTO.has(d.id))return;FILA_VISTO.add(d.id);const j=d.data();
+    try{DB.doc('cfg/'+d.id).delete()}catch(e){}
+    if(Date.now()-(j.t||0)>12*3600*1000)return;
+    imprimirTexto(j.txt||'',!!j.grande,j.dest||'caixa');
+  });
+}
+const AUTOCOZ=()=>{try{return localStorage.getItem('cda_autocoz')!=='0'}catch(e){return true}};
+function imprimirTexto(txt,grande,dest){
+  if(!TXTIMP()&&FILA())return filaEnviar(txt,grande,dest);
   if(TXTIMP()){try{const E=new TextEncoder(),parts=[];String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach(p=>{parts.push(new Uint8Array([0x1B,0x40].concat(grande?[0x1D,0x21,0x11]:[]))),p.split('\n').forEach((l,k)=>{const m=l.charCodeAt(0),pre=m===1?[0x1D,0x21,0x11,0x1B,0x45,0x01]:m===2?[0x1D,0x21,0x00,0x1B,0x45,0x00]:m===3?[0x1D,0x21,0x11,0x1B,0x45,0x00]:[];if(pre.length)l=l.slice(1);parts.push(new Uint8Array((k?[0x0D,0x0A]:[]).concat(pre)));parts.push(E.encode(ascii(l)))});parts.push(new Uint8Array([0x1B,0x45,0x00])),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
-    const b=new Blob(parts,{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
-    aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
+    const b=new Blob(parts,{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+(dest==='cozinha'?'cozinha':'caixa')+'-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
+    avisoImp(dest==='cozinha'?'🖨️ Enviado para a impressora da cozinha.':'🖨️ Enviado para a impressora da caixa.');return Promise.resolve(true)}catch(e){}}
   if(false){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
   return new Promise(res=>{
@@ -1547,7 +1599,7 @@ function imprimirTexto(txt,grande){
   });
 }
 function imprimirTalao(doc){
-  if(TXTIMP()&&doc&&doc._draw){try{return imprimirTexto(talaoTXT(doc._draw))}catch(e){}}
+  if(TXTOK()&&doc&&doc._draw){try{return imprimirTipo(talaoTXT(doc._draw),false,doc._tipo||'conta')}catch(e){}}
   return imprimirTalao0(doc);
 }
 function imprimirTalao0(doc){
@@ -1619,7 +1671,7 @@ function pdfConta(c){
 }
 function imprimirConta(k,btn){
   const c=contasMap().get(k);if(!c)return;
-  const doc=pdfConta(c),msg=t=>{const m=document.getElementById('icm');if(m)m.textContent=t;else{aviso=t;render()}};
+  const doc=pdfConta(c);if(doc)doc._tipo='corrente';const msg=t=>{const m=document.getElementById('icm');if(m)m.textContent=t;else{aviso=t;render()}};
   if(!doc){msg('Não foi possível preparar a conta (verifique a internet).');return}
   if(btn)btn.disabled=true;
   imprimirTalao(doc).then(async ok=>{if(btn)btn.disabled=false;if(ok)return;
@@ -1657,18 +1709,19 @@ function ctcHtml(e){
 function opcoesDlg(i){
   const e=S.enc.find(x=>x.id===i),d=document.getElementById('dlg');if(!e)return;
   const paga=e.estado==='Paga',bs='min-height:52px;font-size:18px',L=temLeitao(e),C=temCoz(e),lim=limOutro(e);
-  const bC=ADMIN&&C?`<button id="o-pc" style="${bs}">${e.pronta?'↩︎ Desmarcar '+(L?'cozinha pronta':'pronta'):(L?'🍳 Cozinha pronta':'✅ Marcar como pronta')}</button>`:'',bF=ADMIN&&L?`<button id="o-pf" style="${bs}">${e.fornoOk?'↩︎ Desmarcar '+(C?'forno pronto':'pronta'):(C?'🔥 Forno pronto':'✅ Marcar como pronta')}</button>`:'';
+  const bC=emKit()&&ADMIN&&C?`<button id="o-pc" style="${bs}">${e.pronta?'↩︎ Desmarcar '+(L?'cozinha pronta':'pronta'):(L?'🍳 Cozinha pronta':'✅ Marcar como pronta')}</button>`:'',bF=emKit()&&ADMIN&&L?`<button id="o-pf" style="${bs}">${e.fornoOk?'↩︎ Desmarcar '+(C?'forno pronto':'pronta'):(C?'🔥 Forno pronto':'✅ Marcar como pronta')}</button>`:'';
   let bt='';
   if(!lim){
-    if(paga){if(ADMIN)bt+=`<button class="pri" id="o-pg" style="${bs}">↩︎ Voltar a pendente</button>`}
-    else bt+=`<button class="pri" id="o-pg" style="${bs}">${e.pagoAnt?'📦 Marcar entregue':'💶 Pagar'}</button>`;
+    if(paga){if(ADMIN)bt+=`<button class="pri half" id="o-pg" style="${bs}">↩︎ Voltar a pendente</button>`}
+    else bt+=`<button class="pri half" id="o-pg" style="${bs}">${e.pagoAnt?'📦 Marcar entregue':'💶 Pagar'}</button>`;
+    bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
     if(ADMIN&&!paga)bt+=`<button id="o-pa" style="${bs}">${e.pagoAnt?'↩︎ Anular pagamento antecipado':'💶 Pagamento antecipado'}</button>`;
     if(ADMIN&&!paga&&!e.pagoAnt)bt+=`<button id="o-sn" style="${bs}">🪙 Sinal${sinalV(e)>0?' · já deu '+eur(sinalV(e)):''}</button>`;
     bt+=`<button id="o-ch" style="${bs}">${e.chegou?'↩︎ Desmarcar chegada':'🚶 Cliente chegou'}</button>${bC}${bF}`;
   }
   bt+=`<button id="o-ed" style="${bs}">${lim?'👁️ Ver / juntar artigos':'✏️ Editar'}</button>`;
-  bt+=`<button id="o-ct" style="${bs}">🧾 Conta</button>`;
-  if(ADMIN)bt+=`<button id="o-et" style="${bs}">🏷️ Etiqueta</button>`;
+  if(lim)bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
+  if(ADMIN)bt+=`<button id="o-et" style="${bs}" hidden>🏷️ Etiqueta</button>`;
   if(ADMIN)bt+=`<button class="danger" id="o-el" style="${bs}">🗑️ Eliminar</button>`;
   d.innerHTML=`<h2>${esc(e.cliente||'Sem nome')}</h2><p class="sub">${esc(dataTxt(e))} · ${eur(tot(e))} · ${e.estado}${e.pagoAnt?' · 💶 pago antecipado':''}</p>${ctcHtml(e)}${lim?'<p class="sub" style="color:var(--red)">Esta encomenda não é do dia de trabalho: só pode ver e juntar artigos.</p>':''}${(e.itens||[]).length?`<div class="osum">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(nm(i))}</span></div>`).join('')}${e.desc?`<div class="sub" style="margin-top:4px">📝 ${esc(e.desc)}</div>`:''}</div>`:''}<div class="opg">${bt}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
   d.showModal();
@@ -1910,7 +1963,7 @@ function imprimirMapaDlg(dia,volta){
   const{bl0,nE,tit}=dadosMapa(dia),mp=MAPAS[mTipo]||MAPAS.q,d=document.getElementById('dlg');
   const bl=bl0.map(b=>({...b,rows:filtMapa(b.rows,mTipo)})).filter(b=>b.rows.length),any=bl.length>0;
   const seg=Object.entries(MAPAS).map(([k,v])=>`<button data-t="${k}" class="${mTipo===k?'on':''}">${v.nome}</button>`).join('');
-  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx">📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx" hidden>📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   if(!d.open)d.showModal();
   d.querySelector('#cx').onclick=()=>volta();
   d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{mTipo=b.dataset.t;imprimirMapaDlg(dia,volta)});
@@ -1918,7 +1971,7 @@ function imprimirMapaDlg(dia,volta){
   const m=d.querySelector('#pm'),mk=()=>(mFmt==='tl'?pdfMapaTalao:pdfMapa)(bl,tit,nE,mp.kind),nomeFic='mapa-'+mTipo+(mFmt==='tl'?'-talao':'')+'-'+(dia||hoje())+(mHi||mHf?'-'+(mHi||'')+'_'+(mHf||''):'').replace(/:/g,'')+'.pdf';
   const bt=d.querySelector('#bt'),go=d.querySelector('#go'),tx=d.querySelector('#tx');
   if(tx)tx.onclick=()=>textoDlg(c=>txtMapa(bl,tit,nE,mp.kind,c),()=>imprimirMapaDlg(dia,volta),'mapa-'+mTipo+'-texto-'+(dia||hoje())+'.txt');
-  if(bt)bt.onclick=async()=>{if(TXTIMP()){d.close();imprimirTexto(txtMapa(bl,tit,nE,mp.kind,TXTCOLS())+'\n\n\n');return}m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
+  if(bt)bt.onclick=async()=>{if(TXTOK()){d.close();imprimirTipo(txtMapa(bl,tit,nE,mp.kind,TXTCOLS())+'\n\n\n',false,'mapa');return}m.textContent='A preparar a impressão…';const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}const ok=await imprimirDoc(doc);m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
   if(go)go.onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
@@ -2034,7 +2087,7 @@ function vEnc(){
   const dps=dupNums(),cm=contasMap(),nDev=cm.size,vDev=r2([...cm.values()].reduce((a,c)=>a+c.saldo,0));
   const cA=ED.filter(e=>e.estado!=='Paga').length,cP=ED.length-cA,nf=(fh?1:0)+(fl?1:0)+(ord!=='hora'?1:0);
   const stc=(l2,v,c)=>`<div class="stc ${c||''}"><small>${l2}</small><b>${v}</b></div>`;
-  let h=`<div class="stats-strip">${ADMIN?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:(dayT?stc('📅 Dia de trabalho',esc(diaLbl2(dayT))):'')}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${DONO()&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}${DB?'<button class="stc sairc" data-a="sairModo" aria-label="Sair para o ecrã dos modos"><small>🚪 Sair</small><b>Modos</b></button>':''}</div>`;
+  let h=`<div class="stats-strip">${DONO()?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:''}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${DONO()&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}${DB?'<button class="stc sairc" data-a="sairModo" aria-label="Sair para o ecrã dos modos"><small>🚪 Sair</small><b>Modos</b></button>':''}</div>`;
   h+=`<div class="seg cs">${sg([['abertas','Em aberto <span class="cnt">'+cA+'</span>'],['pagas','Pagas <span class="cnt">'+cP+'</span>'],['todas','Todas <span class="cnt">'+ED.length+'</span>']],'flt',flt)}</div>`;
   h+=`<div class="srow"><label class="search"><input id="q" type="search" placeholder="Pesquisar…" title="Pesquisar por cliente, nº ou artigo" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar encomendas"></label><select id="fd" class="fdsel" aria-label="Dia"><option value="">Todos os dias</option>${ds.map(d=>`<option value="${d}"${fd===d?' selected':''}>${esc(diaLbl2(d))}</option>`).join('')}</select><button class="fbtn${fOpen||nf?' on':''}" data-a="fOpen" aria-label="Mais filtros" aria-expanded="${fOpen}">⚙︎${nf?'<span class="cnt">'+nf+'</span>':''}</button></div>`;
   if(fOpen)h+=`<div class="card fpanel"><label>Hora<select id="fh"><option value="">Todas as horas</option>${hs.map(x=>`<option${fh===x?' selected':''}>${x}</option>`).join('')}${sem?`<option value="__sem"${fh==='__sem'?' selected':''}>Sem hora</option>`:''}${ADMIN?'<option value="__del">− Eliminar hora…</option>':''}</select></label><label>Leitão<select id="fl">${[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']].map(([k,t])=>`<option value="${k}"${fl===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Ordenar<div class="seg cs" role="group" aria-label="Ordenar">${sg([['hora','Por hora'],['az','A–Z']],'ord',ord)}</div></label>${nf?'<div class="fx2"><span class="sub">'+nf+' filtro'+(nf>1?'s':'')+' ativo'+(nf>1?'s':'')+'</span><button class="mini" data-a="fClear">Limpar filtros</button></div>':''}</div>`;
@@ -2139,7 +2192,7 @@ function vPainel(){
   return `<div class="painel"><div class="pos-top"><h2>🗂️ Back office</h2><button class="ghost" data-a="diaTrab">📅 ${d?esc(diaLbl2(d)):'Definir dia'}</button></div>
   <div class="kpis">${k('Encomendas do dia',L.length)}${k('Valor do dia',eur(val))}${k('Recebido',eur(rec),'good')}${k('Por receber',eur(por),'warn')}${k('Leitões do dia',qf(nl))}${k('Dívidas em aberto',eur(div),div>0?'bad':'')}</div>
   <h3 class="ph">Artigos e preços</h3><div class="ptiles">${b('tab','🏷️','Artigos e preços','Alterar preços, grupos e ordem','art')}${b('novoArt','＋','Novo artigo','Criar um produto novo')}</div>
-  <h3 class="ph">Listas e impressão</h3><div class="ptiles">${b('listaImp','🖨️','Listas completas','Imprimir / PDF de todas as encomendas')}${b('mapa','📊','Mapa de produção','Quantidades por hora')}${b('numMenu','🔢','Numerar encomendas','Atribuir números do dia')}</div>
+  <h3 class="ph">Listas e impressão</h3><div class="ptiles">${b('listaImp','🖨️','Listas completas','Imprimir / PDF de todas as encomendas')}${b('impDlg','🖨️','Impressoras','Caixa ou cozinha, para cada talão')}${b('mapa','📊','Mapa de produção','Quantidades por hora')}${b('numMenu','🔢','Numerar encomendas','Atribuir números do dia')}</div>
   <h3 class="ph">Análises e dinheiro</h3><div class="ptiles">${b('tab','📈','Análises','Comparar com o ano anterior','ana')}${b('caixa','💰','Caixa do dia','Dinheiro, MB, MB Way')}${b('contas','💳','Contas e dívidas','Clientes que devem')}${b('hist','📜','Histórico','Quem alterou o quê')}</div>
   <h3 class="ph">Configuração</h3><div class="ptiles">${b('diaTrab','📅','Dia de trabalho','Escolher o dia das equipas')}${b('gOc','🎉','Ocasiões','Eliminar ocasiões antigas')}${b('gHr','🕒','Horas','Eliminar horas')}${DB?b('pins','🔑','PINs dos modos','Front office, cozinha, forno'):''}${b('bk','💾','Cópia de segurança','Guardar ou restaurar')}</div>
   <p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
@@ -2392,6 +2445,7 @@ function ocasionalDlg(){
 }
 function peso(a){const d=document.getElementById('dlg');d.innerHTML=`<form id="f"><h2>${esc(a.nome)}</h2><label>Peso (kg)<input name="p" inputmode="decimal" placeholder="ex.: 4,5" autocomplete="off"></label><label>Anotação (opcional)<input name="n" placeholder="ex.: bem passado" autocomplete="off"></label><p class="sub" id="pm"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Juntar</button></div></form>`;d.showModal();d.querySelector('input').focus();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#f').onsubmit=e=>{e.preventDefault();const fd2=new FormData(e.target),p=num(fd2.get('p'));if(p<=0){d.querySelector('#pm').textContent='Escreva o peso em kg.';return}d.close();addQ(a,Math.round(p*100)/100,false,'1',fd2.get('n'))}}
 const ACT={
+  impDlg:()=>impDlg(),
   sairModo:()=>{leave();open=null;tab='enc';setModo('');render();scrollTo(0,0)},
   sairApp:()=>{const d=document.getElementById('dlg');if(d.open)d.close();
     d.innerHTML=`<h2>🚪 Sair da app?</h2><p class="sub">Fecha a app neste aparelho. Para voltar a entrar é preciso o nome e a palavra-passe.</p><div class="row"><button class="ghost" id="sn">Não</button><button class="pri" id="ss">Sim, sair</button></div>`;
@@ -2412,8 +2466,9 @@ const ACT={
   pkPag:()=>{const p=document.querySelector('.pos-r .pays');if(p)pkDlg('Pagamento',p.innerHTML)},
   posPag:i=>{posPag=i;pkFecha();{const PG={pago:'💶 Pago',sinal:'🪙 Sinal €',recolha:'🛍️ Na recolha'},x=document.querySelector('.ppk b');if(x)x.textContent=PG[i]}document.querySelectorAll('[data-a="posPag"]').forEach(b=>{const on=b.dataset.i===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})},
   posOk:()=>{const e=S.enc.find(x=>x.id===open);if(!e)return;const id=e.id,pg=posPag,ds=document.querySelector('.ds');if(ds)e.desc=ds.value.trim();
-    if(e.rascunho)ACT.regOk();else ACT.confirmar();
+    const reg0=!!e.rascunho;if(e.rascunho)ACT.regOk();else ACT.confirmar();
     const E=S.enc.find(x=>x.id===id);if(!E||E.rascunho||open===id)return;
+    if(reg0&&TXTOK()&&AUTOCOZ())imprimirTipo(txtCozinha([E],false,false),true,'nova');
     posPag='recolha';if(!ADMIN||pg==='recolha'||E.estado==='Paga'||E.pagoAnt)return;
     const d=document.getElementById('dlg');if(d.open)d.close();
     if(pg==='pago')pagarOrdem(E,true);else sinalDlg(E)},
@@ -2448,7 +2503,7 @@ const ACT={
   numerar:()=>fazNum('numerar'),
   retomarNum:()=>retomarNum(),
   corrigirNums:()=>corrigirNums(),
-  diaTrab:()=>diaTrabDlg(),
+  diaTrab:()=>{if(DONO())diaTrabDlg()},
   desconto:()=>descDlg(),
   pedido:()=>pedidoDlg(),
   pronta:i=>{if(!(emKit()||ADMIN))return;const e=S.enc.find(x=>x.id===String(i).split('|')[0]);if(!e)return;const[id0,kk]=String(i).split('|'),k=kk||(MODO==='forno'?'fornoOk':'pronta');e[k]=!e[k];if(e[k])e[k+'Em']=Date.now();else delete e[k+'Em'];commit()},
@@ -2542,7 +2597,7 @@ function cmdAcoes(){
   if(!emKit()){if(MODO!=='balcao'){add('📊','Mapa de produção',()=>ACT.mapa());add('💳','Contas e dívidas',()=>ACT.contas())}}
   if(DONO())add('💰','Caixa do dia',()=>ACT.caixa());
   if(DONO())add('🖨️','Imprimir listas completas',()=>ACT.listaImp());
-  if(ADMIN){if(DONO())add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab())}
+  if(DONO()){add('🔢','Numerar encomendas',()=>ACT.numMenu());add('📅','Dia de trabalho',()=>ACT.diaTrab())}
   if(DONO())add('📜','Histórico de alterações',()=>ACT.hist());
   if(!emKit())add('💾','Cópia de segurança',()=>ACT.bk());
   if(DB&&DONO())add('🔑','PINs dos modos',()=>ACT.pins());
@@ -2595,7 +2650,8 @@ document.addEventListener('contextmenu',e=>{if(TOQUE()&&e.target.closest&&e.targ
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.documentElement.classList.add('toque')},{passive:true});
 function menuDlg(){
   const d=document.getElementById('dlg'),keep=['Instalar a app no ecrã','Atualizar a app','Cópia de segurança','Histórico de alterações','PINs dos modos','Dia de trabalho','Mudar tema (automático / escuro / claro)','Trocar de modo'];
-  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(TXTIMP())it.unshift({ic:CORTE()?'☑️':'⬜',t:'Cortar o papel no fim do talão',fn:()=>{try{localStorage.setItem('cda_corte',CORTE()?'0':'1')}catch(e){}aviso=CORTE()?'O papel passa a ser cortado no fim de cada talão.':'Corte do papel desligado.';render()}});
+  const it=cmdAcoes().filter(c=>keep.includes(c.t));if(!TXTIMP()&&DB)it.unshift({ic:FILA()?'☑️':'⬜',t:'Imprimir através do PC da caixa',fn:()=>{try{localStorage.setItem('cda_fila',FILA()?'0':'1')}catch(e){}aviso=FILA()?'Este aparelho passa a imprimir através do PC da caixa.':'Este aparelho volta a imprimir pela janela de impressão normal.';render()}});if(TXTOK())it.unshift({ic:AUTOCOZ()?'☑️':'⬜',t:'Imprimir na cozinha ao guardar nova encomenda',fn:()=>{try{localStorage.setItem('cda_autocoz',AUTOCOZ()?'0':'1')}catch(e){}aviso=AUTOCOZ()?'Cada nova encomenda passa a sair na impressora da cozinha.':'Impressão automática na cozinha desligada.';render()}});
+  if(false)it.unshift({ic:CORTE()?'☑️':'⬜',t:'Cortar o papel no fim do talão',fn:()=>{try{localStorage.setItem('cda_corte',CORTE()?'0':'1')}catch(e){}aviso=CORTE()?'O papel passa a ser cortado no fim de cada talão.':'Corte do papel desligado.';render()}});
   it.unshift({ic:TXTIMP()?'☑️':'⬜',t:'Impressora de talões só de texto (Generic / Text Only)',fn:()=>{try{localStorage.setItem('cda_txt',TXTIMP()?'0':'1')}catch(e){}aviso=TXTIMP()?'Modo texto ligado neste PC: os talões vão para o programa imprimir-talao e saem na impressora "Generic / Text Only".':'Modo texto desligado: os talões voltam a sair como imagem.';render()}});
   if(document.documentElement.requestFullscreen){it.unshift({ic:'⛶',t:document.fullscreenElement?'Sair do ecrã inteiro':'Ecrã inteiro (modo caixa)',fn:ecraInteiro});it.unshift({ic:FS_AUTO()?'☑️':'⬜',t:'Abrir sempre em ecrã inteiro',fn:()=>{try{localStorage.setItem('cda_fs',FS_AUTO()?'0':'1')}catch(e){}if(FS_AUTO()&&!document.fullscreenElement)ecraInteiro();aviso=FS_AUTO()?'A app passa a abrir em ecrã inteiro (ao primeiro toque).':'Ecrã inteiro automático desligado.';render()}})}
   d.innerHTML=`<h2>Menu</h2><div class="mlist"><button id="m-s"><span>🔍</span>Pesquisar tudo<kbd>/</kbd></button>${it.map((c,i)=>`<button data-m="${i}"><span>${c.ic}</span>${esc(c.t)}</button>`).join('')}</div><div class="row"><button class="ghost" id="cx">Fechar</button></div><p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p>`;
