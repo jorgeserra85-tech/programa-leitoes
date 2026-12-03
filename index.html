@@ -959,7 +959,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='6.6',VERSAO_DATA='03/12/2026';
+const VERSAO='6.7',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1227,7 +1227,7 @@ function pdfLista(l,preco,tit,porHora){
       if(m.nb){F(1,12);doc.setFillColor(0);doc.roundedRect(x+P,y+1.9,m.bw,6.2,1,1,'F');doc.setTextColor(255);doc.text(m.nb,x+P+1.5,y+6.5);doc.setTextColor(0)}F(1,m.nsz);doc.text(m.nome,x+P+(m.bw?m.bw+2:0),y+6.5);
       if(e.hora){F(1,11);doc.text('HORA '+e.hora,x+CW-P,y+6.5,{align:'right'})}
       F(0,8);doc.setTextColor(90);
-      const n=e.ocn||ocNome(e.oc),sl=e.num&&!temLeitao(e);F(1,8);const tw0=sl?doc.getTextWidth('SEM LEITÃO')+2:0;const dt=(n||fmtD(e.data))+' - '+hoje2;let fz=8;for(;fz>6.5;fz-=0.5){F(0,fz);if(doc.getTextWidth(dt)<=CW-2*P-tw0)break}F(0,fz);doc.text(cut(dt,CW-2*P-tw0),x+P,y+m.dateY);F(0,8);
+      const n=e.ocn||ocNome(e.oc),sl=e.num&&!temLeitao(e);F(1,8);const tw0=sl?doc.getTextWidth('SEM LEITÃO')+2:0;const dt=(n||fmtD(e.data))+(regTxt(e)?' - '+regTxt(e):'');let fz=8;for(;fz>6.5;fz-=0.5){F(0,fz);if(doc.getTextWidth(dt)<=CW-2*P-tw0)break}F(0,fz);doc.text(cut(dt,CW-2*P-tw0),x+P,y+m.dateY);F(0,8);
       if(sl){F(1,8);doc.setTextColor(0);const tw=doc.getTextWidth('SEM LEITÃO');doc.text('SEM LEITÃO',x+CW-P,y+m.dateY,{align:'right'});doc.setLineWidth(0.25);doc.line(x+CW-P-tw,y+m.dateY+0.9,x+CW-P,y+m.dateY+0.9);F(0,8);doc.setTextColor(90)}
       if(m.cri)doc.text(m.cri,x+P,y+m.dateY+3.8);
       m.notas.forEach((t,k)=>doc.text(t,x+P,y+m.dateY+m.ex+3.8*(k+1)));
@@ -1296,8 +1296,7 @@ function pdfTalao(l,preco,tit,porHora){
     let y=8;const F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)};
     doc.setTextColor(0);
     const C=(t,z,b)=>{F(b,z);doc.splitTextToSize(String(t),CW).forEach(x=>{doc.text(x,W/2,y,{align:'center'});y+=z*0.42});y+=1};
-    C('COZINHA DO AVE',14,1);C('PEDIDOS DE COZINHA',9,0);if(tit)C(tit,9,1);C(l.length+' encomenda'+(l.length===1?'':'s')+'  |  '+st,8,0);
-    y+=1;doc.setLineWidth(0.5);doc.line(M,y,W-M,y);y+=6;
+    y+=3;
     let ph0;
     l.forEach(e=>{
       if(porHora&&e.hora!==ph0){ph0=e.hora;doc.setFillColor(0);doc.rect(M,y-5,CW,7.5,'F');doc.setTextColor(255);F(1,12);doc.text(e.hora?'HORA '+e.hora:'SEM HORA',W/2,y,{align:'center'});doc.setTextColor(0);y+=8}
@@ -1310,7 +1309,7 @@ function pdfTalao(l,preco,tit,porHora){
       y+=4.6;
       const n=e.ocn||ocNome(e.oc),sl=e.num&&!temLeitao(e);
       F(1,8);const tw=sl?doc.getTextWidth('SEM LEITÃO')+2:0;F(0,8);doc.setTextColor(60);
-      const dt=(n||fmtD(e.data))+' - '+st;let fz=8;for(;fz>6.5;fz-=0.5){F(0,fz);if(doc.getTextWidth(dt)<=CW-tw)break}
+      const dt=(n||fmtD(e.data))+(regTxt(e)?' - '+regTxt(e):'');let fz=8;for(;fz>6.5;fz-=0.5){F(0,fz);if(doc.getTextWidth(dt)<=CW-tw)break}
       F(0,fz);const dd=doc.getTextWidth(dt)<=CW-tw?dt:(doc.splitTextToSize(dt,CW-tw)[0].replace(/\s+$/,'')+'…');doc.text(dd,M,y);
       if(sl){F(1,8);doc.setTextColor(0);const w2=doc.getTextWidth('SEM LEITÃO');doc.text('SEM LEITÃO',W-M,y,{align:'right'});doc.setLineWidth(0.25);doc.line(W-M-w2,y+0.9,W-M,y+0.9)}
       y+=3.8;F(0,8);doc.setTextColor(60);
@@ -1661,6 +1660,8 @@ function limAviso(m,ok,mudar){
   d.querySelector('#lg').onclick=()=>{d.close();ok()};
   d.showModal();
 }
+function regTxt(e){let t=+e.reg||0;if(!t&&e.id){const x=parseInt(String(e.id).slice(0,-3),36);if(x>1.7e12&&x<Date.now()+864e5)t=x}
+  if(!t)return'';const d=new Date(t);return 'registada '+d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})}
 const AUTOCOZ=()=>{try{return localStorage.getItem('cda_autocoz')!=='0'}catch(e){return true}};
 function imprimirTexto(txt,grande,dest){
   if(!TXTIMP()&&FILA())return filaEnviar(txt,grande,dest);
@@ -2679,7 +2680,7 @@ const ACT={
     aviso='Alterações guardadas.';open=null;commit();scrollTo(0,0)},
   semNum:()=>fazNum('semNum'),
   regOk:()=>{const e=S.enc.find(x=>x.id===open),n=document.querySelector('.nm');if(n)e.cliente=n.value.trim();const fa=[];if(!e.cliente)fa.push('o nome do cliente');if(!e.oc)fa.push('a ocasião');if(!e.hora)fa.push('a hora');if(fa.length){aviso='Falta preencher '+fa.join(', ').replace(/, ([^,]*)$/,' e $1')+'.';render();scrollTo(0,0);return}
-  if(dup(e.cliente,e.id,e.estado)){aviso=msgDup(e.cliente);render();scrollTo(0,0);return}if(!(e.itens||[]).length){aviso='Junte pelo menos um artigo.';render();scrollTo(0,0);return}delete e.rascunho;delete e.dd;if(S.enc.some(x=>!x.rascunho&&x.id!==e.id&&x.num)){e.num=maxNum(e.id)+1;rec.add(e.id)}aviso='Encomenda registada.'+(e.num?' Nº '+e.num+'.':'');tab='enc';open=null;commit();scrollTo(0,0)},
+  if(dup(e.cliente,e.id,e.estado)){aviso=msgDup(e.cliente);render();scrollTo(0,0);return}if(!(e.itens||[]).length){aviso='Junte pelo menos um artigo.';render();scrollTo(0,0);return}delete e.rascunho;delete e.dd;if(!e.reg)e.reg=Date.now();if(S.enc.some(x=>!x.rascunho&&x.id!==e.id&&x.num)){e.num=maxNum(e.id)+1;rec.add(e.id)}aviso='Encomenda registada.'+(e.num?' Nº '+e.num+'.':'');tab='enc';open=null;commit();scrollTo(0,0)},
   cancReg:()=>{S.enc=S.enc.filter(x=>!x.rascunho);tab='enc';open=null;commit();scrollTo(0,0)},
   novoArtEnc:()=>DONO()&&formArt('Novo artigo',{grupo:'Outros',un:'dose'},v=>{const a={id:uid(),ord:ordN(),...v},e=S.enc.find(x=>x.id===open);S.art.push(a);e.itens=e.itens||[];e.itens.push({id:uid(),aid:a.id,nome:a.nome,un:a.un,qtd:1,preco:a.preco})}),
   abrir:i=>{open=i;render();scrollTo(0,0)},
