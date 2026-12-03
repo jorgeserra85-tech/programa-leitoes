@@ -819,6 +819,26 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
   #dlg:has(.mlist) .versao{margin:4px 0 0}
   #dlg .mlist>#m-s{grid-column:1/-1}
 }
+/* v7.9 cozinha/forno compacto */
+.kfal summary .sub{font-weight:400;margin-left:6px}
+.kfl.kfl2{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 18px}
+.kfr.kfr2{justify-content:flex-start;align-items:baseline;gap:10px;font-size:16px}
+.kfr.kfr2 b{min-width:2.4em;text-align:right;font-size:19px;font-weight:800;color:var(--ink)}
+.kfr.kfr2.tt b{color:#fff}
+.ktabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+.ktabs .kt{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:16px;font-weight:700;color:var(--mut)}
+.ktabs .kt b{font-size:24px;line-height:1}
+.ktabs .kt1.on{background:#e0a83a;border-color:#c98f1e;color:#2b1d00}
+.ktabs .kt2.on{background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+.kbar{display:flex;gap:8px;align-items:stretch;margin-bottom:10px;flex-wrap:wrap}
+.kbar #kq{flex:2 1 160px;min-width:0;min-height:44px}
+.kbar #kh{flex:1 1 130px;min-width:0;min-height:44px}
+.kbar .ksg{flex:3 1 300px;margin:0}
+.kbar .ksg button{min-height:40px}
+.kgrid .kc .kbt{margin-top:8px}
+@media (max-width:600px){.kbar .ksg{flex-basis:100%}.ktabs .kt{min-height:48px;font-size:14px}.ktabs .kt b{font-size:20px}}
+@media (max-width:600px){.kfl.kfl2{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}.kfr.kfr2{gap:6px;font-size:15px}.kfr.kfr2 b{min-width:1.8em;font-size:17px}}
+.kfal summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -975,7 +995,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.8',VERSAO_DATA='03/12/2026';
+const VERSAO='7.9',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2204,11 +2224,9 @@ function vCozinha(){
   const seg=(arr,fn,cur)=>arr.map(([k,t])=>`<button data-a="${fn}" data-i="${k}" class="${cur===k?'on':''}">${t}</button>`).join('');
   const cheg=tod.filter(e=>e.chegou&&!e[K]);
   const ban=cheg.length?`<div id="kph"><div class="kban" role="alert"><div class="kbl">🚶 Cliente chegou:</div><div class="kbn">${[...cheg].sort((x,y)=>(x.chegouEm||0)-(y.chegouEm||0)).map(e=>`<div>${e.num?'Nº '+e.num+' · '+esc(e.cliente||'Sem nome'):esc(e.cliente||'Sem nome')}</div>`).join('')}</div></div></div>`:'';
-  let h=ban+`<div class="card ticket"><h2>${F?'🔥 Forno':'🍳 Cozinha'}</h2><p class="sub" style="margin:2px 0 0">${F?'Só encomendas com leitão · ':''}${S.diaTrab?esc(diaLbl2(S.diaTrab)):'todos os dias'} · ${np} por fazer · ${nr} pronta${nr===1?'':'s'}</p></div>
-  <details class="card kfal" id="kfal"${kFalOpen?' open':''}><summary><b>Faltam tirar${kH?' ('+kH+')':''}</b></summary><div class="kfl">${fal.map(r=>`<div class="kfr${r.tot?' tt':''}"><span>${uD(r.nome)}</span><b>${esc(r.q)}</b></div>`).join('')||'<span class="sub">Nada em falta. 🎉</span>'}</div></details>
-  <div class="seg">${seg([['pend','Por fazer ('+np+')'],['pronta','Prontas ('+nr+')']],'kfl',kF)}</div>
-  <div class="bar"><input id="kq" type="search" placeholder="Pesquisar nome ou nº" autocomplete="off" value="${esc(kQ)}" style="flex:3"><select id="kh" aria-label="Hora" style="flex:2"><option value="">Todas as horas</option>${hs.map(x=>`<option${kH===x?' selected':''}>${x}</option>`).join('')}</select></div>
-  <div class="seg">${seg(F?[['','Tudo'],['com','Com leitão']]:[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']],'kl',kL)}</div>`;
+  let h=ban+`<details class="card kfal" id="kfal"${kFalOpen?' open':''}><summary><b>${F?'🔥':'🍳'} Faltam tirar${kH?' · '+kH:''}</b> <span class="sub">${F?'só com leitão · ':''}${S.diaTrab?esc(diaLbl2(S.diaTrab)):'todos os dias'}</span></summary><div class="kfl kfl2">${fal.map(r=>`<div class="kfr kfr2${r.tot?' tt':''}"><b>${esc(r.q)}</b><span>${uD(r.nome)}</span></div>`).join('')||'<span class="sub">Nada em falta. 🎉</span>'}</div></details>
+  <div class="ktabs"><button data-a="kfl" data-i="pend" class="kt kt1${kF==='pend'?' on':''}"><span>⏳ POR FAZER</span><b>${np}</b></button><button data-a="kfl" data-i="pronta" class="kt kt2${kF==='pronta'?' on':''}"><span>✅ PRONTAS</span><b>${nr}</b></button></div>
+  <div class="kbar"><input id="kq" type="search" placeholder="🔍 Nome ou nº" autocomplete="off" value="${esc(kQ)}"><select id="kh" aria-label="Hora"><option value="">Todas as horas</option>${hs.map(x=>`<option${kH===x?' selected':''}>${x}</option>`).join('')}</select><div class="seg ksg">${seg(F?[['','Tudo'],['com','Com leitão']]:[['','Tudo'],['com','Com leitão'],['sem','Sem leitão']],'kl',kL)}</div></div>`;
   if(!l.length)h+=`<div class="card empty">${kF==='pend'?'Nada por fazer. 🎉':'Ainda não há encomendas prontas.'}</div>`;
   let ph0=null;
   l.forEach(e=>{
@@ -2218,7 +2236,7 @@ function vCozinha(){
     const tags=[e.chegou&&!e[K]?'<span class="badge low">🚶 CLIENTE CHEGOU</span>':'',sl?'<u class="ksl">SEM LEITÃO</u>':'',!F&&e.fornoOk&&temLeitao(e)&&temCoz(e)?'<span class="badge good">🔥 Forno pronto</span>':'',F&&e.pronta&&temCoz(e)?'<span class="badge good">🍳 Cozinha pronta</span>':''].filter(Boolean).join('');
     const hh=e[K+'Em']?new Date(e[K+'Em']).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
     const rd=e.chegou&&!e[K];
-    h+=`<div class="kc${rd?' kred':''}${pst(e)==='pronta'?' kok':''}" style="border-top:5px solid ${rd?'var(--red)':e[K]?'var(--ok)':'var(--sun)'}"><div class="kn1">${e.num?`<span class="kb">Nº ${e.num}</span> `:''}${esc(e.cliente||'Sem nome')}</div>${tags?`<div class="ktags">${tags}</div>`:''}${e.desc?`<div class="sub" style="margin-top:3px">📝 ${esc(e.desc)}</div>`:''}<div class="kitems">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(base2(i))}</span></div>`).join('')||'<div class="sub">(sem artigos)</div>'}</div>${e[K]?`<button data-a="pronta" data-i="${e.id}" style="width:100%;min-height:42px;font-size:14px">↩︎ Desfazer${hh?' ('+hh+')':''}</button>`:`<button class="pri" data-a="pronta" data-i="${e.id}" style="width:100%;min-height:48px;font-size:16px">${F?'🔥 Forno pronto':'✅ Pronta'}</button>`}</div>`;
+    h+=`<div class="kc${rd?' kred':''}${pst(e)==='pronta'?' kok':''}" style="border-top:5px solid ${rd?'var(--red)':e[K]?'var(--ok)':'var(--sun)'}"><div class="kn1">${e.num?`<span class="kb">Nº ${e.num}</span> `:''}${esc(e.cliente||'Sem nome')}</div>${tags?`<div class="ktags">${tags}</div>`:''}${e.desc?`<div class="sub" style="margin-top:3px">📝 ${esc(e.desc)}</div>`:''}<div class="kitems">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(base2(i))}</span></div>`).join('')||'<div class="sub">(sem artigos)</div>'}</div>${e[K]?`<button data-a="pronta" data-i="${e.id}" class="kbt" style="width:100%;min-height:36px;font-size:13px">↩︎ Desfazer${hh?' ('+hh+')':''}</button>`:`<button class="pri kbt" data-a="pronta" data-i="${e.id}" style="width:100%;min-height:40px;font-size:15px">${F?'🔥 Forno pronto':'✅ Pronta'}</button>`}</div>`;
   });
   if(ph0!==null)h+='</div>';
   return h+`<div class="row" style="justify-content:flex-start;margin-top:18px"><button class="ghost" data-a="sairCozinha">🔒 Sair do modo ${MODO}</button></div>`;
