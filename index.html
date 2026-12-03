@@ -787,6 +787,15 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .alertv h2{color:#b3261e;margin:0}
 .alertv p{margin:10px 0 0;font-size:19px;font-weight:700;color:#7a1b14}
 #dlg .pri.alertok{background:#b3261e;border-color:#b3261e;color:#fff}
+/* v6.2 fila: aviso de falha + hora cheia */
+#filaerr{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:10000;background:#b3261e;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;font-size:16px}
+#filaerr b{font-size:19px}
+#filaerr .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#filaerr button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:#fff;color:#b3261e;font-weight:700;font-size:16px}
+#filaerr #fe-x{background:transparent;color:#fff}
+.pc.hcheio{background:#fdecea!important;border-color:#c0392b!important;color:#8a2a20!important}
+.pc.hcheio small{color:#b3261e!important;font-weight:700}
+.pc.hcheio.on{background:#b3261e!important;color:#fff!important}.pc.hcheio.on small{color:#fff!important}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -943,7 +952,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='6.1',VERSAO_DATA='03/12/2026';
+const VERSAO='6.3',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -998,6 +1007,7 @@ async function iniciarSync(){
     chk();if(SYNC)softRender()},err);
   DB.collection('msg').onSnapshot(msgOnSnap,()=>{});
   try{DB.collection('cfg').onSnapshot(filaServidor,()=>{})}catch(e){}
+  try{DB.doc('cfg/lim').onSnapshot(sn=>{if(sn&&sn.exists){LIM=Object.assign({},LIM_DEF,sn.data());try{localStorage.setItem('cda_lim',JSON.stringify(LIM))}catch(e){}render()}},()=>{})}catch(e){}
   try{DB.doc('cfg/imp').onSnapshot(sn=>{if(sn&&sn.exists){IMP=Object.assign({},IMP_DEF,sn.data());try{localStorage.setItem('cda_imp',JSON.stringify(IMP))}catch(e){}}},()=>{})}catch(e){}
 }
 let flt='abertas',q='',tab='enc',open=null,aviso='',ord='hora',fh='',fd='',fl='';
@@ -1036,22 +1046,23 @@ const ocData=o=>{if(o.data)return o.data;const h=hoje(),y=+h.slice(0,4),d=o.f(y)
 const ocNome=id=>(ocs().find(o=>o.id===id)||{}).nome||'';
 const dataTxt=e=>{const n=e.ocn||ocNome(e.oc);return(n?n+' · ':'')+fmtD(e.data)+(e.hora?' às '+e.hora:'')};
 function novaOc(e){
-  const d=document.getElementById('dlg');
+  const d=document.getElementById('dlg');if(d.open)d.close();
   d.innerHTML=`<form id="f"><h2>Nova ocasião</h2><label>Nome<input name="nome" required placeholder="ex.: Batizado" autocomplete="off"></label><label>Data<input name="data" type="date" required value="${hoje()}"></label><p class="sub" id="fe" style="color:var(--red);margin:8px 0 0"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Guardar</button></div></form>`;
   d.addEventListener('close',()=>render(),{once:true});
   d.showModal();
-  d.querySelector('#cx').onclick=()=>d.close();
+  d.querySelector('#cx').onclick=()=>{d.close();if(!e)setTimeout(gerirOc,0)};
   d.querySelector('#f').onsubmit=ev=>{ev.preventDefault();const v=Object.fromEntries(new FormData(ev.target)),nome=v.nome.trim();
     if(ocs().some(o=>norm(o.nome)===norm(nome))){d.querySelector('#fe').textContent='Já existe uma ocasião com esse nome.';return}
-    const o={id:uid(),nome,data:v.data};S.oc.push(o);e.oc=o.id;e.ocn=o.nome;e.data=o.data;save();d.close()};
+    const o={id:uid(),nome,data:v.data};S.oc.push(o);if(e){e.oc=o.id;e.ocn=o.nome;e.data=o.data}save();d.close();if(!e)setTimeout(gerirOc,0)};
 }
 function gerirOc(){
   if(!DONO())return;
   const d=document.getElementById('dlg'),l=ocs();
-  d.innerHTML=`<h2>Eliminar ocasião</h2><p class="sub">Toque em Apagar e confirme. As encomendas já registadas mantêm o nome e a data.</p>`+(l.length?l.map(o=>`<div class="it"><div class="grow"><b>${esc(o.nome)}</b><span class="sub">${o.data?fmtD(o.data):'todos os anos'}</span></div><button class="danger" data-o="${o.id}">Apagar</button></div>`).join(''):'<p class="sub">Não há ocasiões.</p>')+`<div class="row" style="flex-wrap:wrap">${S.ocOff.length?'<button id="rp">Repor as de origem</button>':''}<button class="pri" id="cx">Fechar</button></div>`;
+  d.innerHTML=`<h2>🎉 Ocasiões</h2><button type="button" class="pri" id="on" style="width:100%;min-height:52px;font-size:18px;margin-top:10px">＋ Juntar nova ocasião</button><p class="sub" style="margin-top:12px">Para eliminar, toque em Apagar e confirme. As encomendas já registadas mantêm o nome e a data.</p>`+(l.length?l.map(o=>`<div class="it"><div class="grow"><b>${esc(o.nome)}</b><span class="sub">${o.data?fmtD(o.data):'todos os anos'}</span></div><button class="danger" data-o="${o.id}">Apagar</button></div>`).join(''):'<p class="sub">Não há ocasiões.</p>')+`<div class="row" style="flex-wrap:wrap">${S.ocOff.length?'<button id="rp">Repor as de origem</button>':''}<button class="pri" id="cx">Fechar</button></div>`;
   if(!d.open){d.addEventListener('close',()=>render(),{once:true});d.showModal()}
   d.querySelector('#cx').onclick=()=>d.close();
   const rp=d.querySelector('#rp');if(rp)rp.onclick=()=>{S.ocOff=[];save();gerirOc()};
+  d.querySelector('#on').onclick=()=>novaOc(null);
   d.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmar';return}const id=b.dataset.o;if(OC.some(o=>o.id===id))S.ocOff.push(id);else S.oc=S.oc.filter(o=>o.id!==id);save();gerirOc()});
 }
 function gerirHora(){
@@ -1178,7 +1189,7 @@ function pdfLista(l,preco,tit,porHora){
   const calc=(e,SZ)=>{
     const LH=SZ*0.44,m={e,it:e.itens||[]};
     F(1,11);const hw=e.hora?doc.getTextWidth('HORA '+e.hora):0;
-    const nome=(e.num?'Nº '+e.num+'  ':'')+(e.cliente||'Sem nome'),lim=CW-2*P-(hw?hw+3:0);
+    const nb=e.num?'Nº '+e.num:'';F(1,12);m.nb=nb;m.bw=nb?doc.getTextWidth(nb)+3:0;const nome=(e.cliente||'Sem nome'),lim=CW-2*P-(hw?hw+3:0)-(m.bw?m.bw+2:0);
     let nsz=12;for(;nsz>=9;nsz--){F(1,nsz);if(doc.getTextWidth(nome)<=lim)break}
     if(nsz<9)nsz=9;F(1,nsz);m.nsz=nsz;m.nome=doc.getTextWidth(nome)<=lim?nome:cut(nome,lim);
     m.dateY=10.5;m.cri='';m.ex=0;
@@ -1206,7 +1217,7 @@ function pdfLista(l,preco,tit,porHora){
     ms.filter(m=>m.pg===p).forEach(m=>{
       const e=m.e,x=M+m.col*(CW+GX),y=m.y;
       doc.setLineWidth(0.3);doc.roundedRect(x,y,CW,m.H,2,2);
-      F(1,m.nsz);doc.text(m.nome,x+P,y+6.5);
+      if(m.nb){F(1,12);doc.setFillColor(0);doc.roundedRect(x+P,y+1.9,m.bw,6.2,1,1,'F');doc.setTextColor(255);doc.text(m.nb,x+P+1.5,y+6.5);doc.setTextColor(0)}F(1,m.nsz);doc.text(m.nome,x+P+(m.bw?m.bw+2:0),y+6.5);
       if(e.hora){F(1,11);doc.text('HORA '+e.hora,x+CW-P,y+6.5,{align:'right'})}
       F(0,8);doc.setTextColor(90);
       const n=e.ocn||ocNome(e.oc),sl=e.num&&!temLeitao(e);F(1,8);const tw0=sl?doc.getTextWidth('SEM LEITÃO')+2:0;const dt=(n||fmtD(e.data))+' - '+hoje2;let fz=8;for(;fz>6.5;fz-=0.5){F(0,fz);if(doc.getTextWidth(dt)<=CW-2*P-tw0)break}F(0,fz);doc.text(cut(dt,CW-2*P-tw0),x+P,y+m.dateY);F(0,8);
@@ -1284,10 +1295,11 @@ function pdfTalao(l,preco,tit,porHora){
     l.forEach(e=>{
       if(porHora&&e.hora!==ph0){ph0=e.hora;doc.setFillColor(0);doc.rect(M,y-5,CW,7.5,'F');doc.setTextColor(255);F(1,12);doc.text(e.hora?'HORA '+e.hora:'SEM HORA',W/2,y,{align:'center'});doc.setTextColor(0);y+=8}
       F(1,11);const hw=e.hora?doc.getTextWidth('HORA '+e.hora):0,lim=CW-(hw?hw+3:0);
-      const nome=(e.num?'Nº '+e.num+'  ':'')+(e.cliente||'Sem nome');
-      let z=12;for(;z>=9;z--){F(1,z);if(doc.getTextWidth(nome)<=lim)break}if(z<9)z=9;F(1,z);
-      let nn=nome;if(doc.getTextWidth(nome)>lim){const r=doc.splitTextToSize(nome,lim);nn=r.length>1?r[0].replace(/\s+$/,'')+'…':r[0]}
-      doc.text(nn,M,y);if(e.hora){F(1,11);doc.text('HORA '+e.hora,W-M,y,{align:'right'})}
+      const nb=e.num?'Nº '+e.num:'',nome=(e.cliente||'Sem nome');F(1,12);const bw=nb?doc.getTextWidth(nb)+3:0,lim2=lim-(bw?bw+2:0);
+      let z=12;for(;z>=9;z--){F(1,z);if(doc.getTextWidth(nome)<=lim2)break}if(z<9)z=9;F(1,z);
+      let nn=nome;if(doc.getTextWidth(nome)>lim2){const r=doc.splitTextToSize(nome,lim2);nn=r.length>1?r[0].replace(/\s+$/,'')+'…':r[0]}
+      if(nb){F(1,12);doc.setFillColor(0);doc.roundedRect(M,y-4.6,bw,6.2,1,1,'F');doc.setTextColor(255);doc.text(nb,M+1.5,y);doc.setTextColor(0);F(1,z)}
+      doc.text(nn,M+(bw?bw+2:0),y);if(e.hora){F(1,11);doc.text('HORA '+e.hora,W-M,y,{align:'right'})}
       y+=4.6;
       const n=e.ocn||ocNome(e.oc),sl=e.num&&!temLeitao(e);
       F(1,8);const tw=sl?doc.getTextWidth('SEM LEITÃO')+2:0;F(0,8);doc.setTextColor(60);
@@ -1587,8 +1599,8 @@ const TXTOK=()=>TXTIMP()||FILA();
 let FILA_VISTO=new Set();
 function filaEnviar(txt,grande,dest){
   const id='fila-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-  try{DB.doc('cfg/'+id).set({txt:String(txt),grande:!!grande,dest:dest||'caixa',t:Date.now(),de:MN[MODO]||''})}catch(e){aviso='Não foi possível enviar para a impressora.';render();return Promise.resolve(false)}
-  avisoImp(dest==='cozinha'?'🖨️ Enviado para a impressora da cozinha (PC da caixa).':'🖨️ Enviado para a impressora da caixa (PC da caixa).');return Promise.resolve(true);
+  try{DB.doc('cfg/'+id).set({txt:String(txt),grande:!!grande,dest:dest||'caixa',t:Date.now(),de:MN[MODO]||''});filaVigia(id,dest)}catch(e){aviso='Não foi possível enviar para a impressora.';render();return Promise.resolve(false)}
+  avisoImp(dest==='cozinha'?'🖨️ A enviar para a impressora da cozinha (PC da caixa)…':'🖨️ A enviar para a impressora da caixa (PC da caixa)…');return Promise.resolve(true);
 }
 function filaServidor(sn){
   if(!TXTIMP()||!sn||!sn.docs)return;
@@ -1599,17 +1611,60 @@ function filaServidor(sn){
     imprimirTexto(j.txt||'',!!j.grande,j.dest||'caixa');
   });
 }
+let FILA_PEND=new Map();
+function filaBanner(){
+  let b=document.getElementById('filaerr');const L=[...FILA_PEND.entries()].filter(([,v])=>v.atraso&&!v.esc);
+  if(!L.length){if(b)b.remove();return}
+  const dl=[...document.querySelectorAll('dialog')].find(x=>x.open),pai=dl||document.body;
+  if(!b||b.parentNode!==pai){if(b)b.remove();b=document.createElement('div');b.id='filaerr';b.setAttribute('role','alert');pai.appendChild(b)}
+  b.innerHTML=`<b>⚠️ ${L.length===1?'1 talão NÃO foi impresso':L.length+' talões NÃO foram impressos'}</b><span>O PC da caixa não respondeu. Confirme que está ligado, com a app aberta e a janela preta a correr. O talão sai assim que o PC voltar.</span><div class="row"><button type="button" id="fe-ok">OK, já vi</button><button type="button" id="fe-x">Cancelar ${L.length===1?'o talão':'os talões'}</button></div>`;
+  b.querySelector('#fe-ok').onclick=()=>{L.forEach(([,v])=>v.esc=true);filaBanner()};
+  b.querySelector('#fe-x').onclick=()=>{L.forEach(([id,v])=>{try{DB.doc('cfg/'+id).delete()}catch(e){}v.fim&&v.fim('x')});filaBanner()};
+}
+function filaVigia(id,dest){
+  const v={atraso:false,esc:false};FILA_PEND.set(id,v);let un=null,tm=null;
+  v.fim=r=>{if(!FILA_PEND.has(id))return;FILA_PEND.delete(id);clearTimeout(tm);try{typeof un==='function'&&un()}catch(e){}
+    if(r==='ok')avisoImp(v.atraso?'✓ O talão em espera já foi impresso no PC da caixa.':'✓ Impresso no PC da caixa ('+(dest==='cozinha'?'cozinha':'caixa')+').');filaBanner()};
+  try{un=DB.doc('cfg/'+id).onSnapshot(sn=>{if(sn&&!sn.exists)v.fim('ok')},()=>{})}catch(e){}
+  tm=setTimeout(()=>{if(!FILA_PEND.has(id))return;v.atraso=true;filaBanner();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}},FILA_ESPERA);
+}
+let FILA_ESPERA=20000;
+document.addEventListener('close',()=>setTimeout(filaBanner,0),true);
+setInterval(()=>{if([...FILA_PEND.values()].some(v=>v.atraso&&!v.esc))filaBanner()},1500);
+const LIM_DEF={leit:0,enc:0};
+let LIM=(()=>{try{return Object.assign({},LIM_DEF,JSON.parse(localStorage.getItem('cda_lim')||'{}'))}catch(e){return Object.assign({},LIM_DEF)}})();
+const leitEnc=e=>(e.itens||[]).filter(itLeit).reduce((a,i)=>{const q=i.qtd*fv(i.tipo||'1');return a+(i.un==='kg'?i.qtd/4:i.un==='dose'?q/5:(/direito|inteiro|cortado/.test(norm(base(i)))?q:0))},0);
+const lN=n=>String(Math.round(n*10)/10).replace('.',',');
+function horaCarga(data,hora,exc){const L=S.enc.filter(x=>!x.rascunho&&x.id!==exc&&x.data===data&&x.hora===hora);return{n:L.length,l:L.reduce((a,x)=>a+leitEnc(x),0)}}
+function horaCheia(c){return (LIM.leit>0&&c.l>=LIM.leit-1e-9)||(LIM.enc>0&&c.n>=LIM.enc)}
+function limiteExcede(e){if(!e||!e.hora||!e.data)return'';const c=horaCarga(e.data,e.hora,e.id),l=c.l+leitEnc(e),n=c.n+1,m=[];
+  if(LIM.leit>0&&leitEnc(e)>0&&l>LIM.leit+1e-9)m.push(`a hora ${e.hora} fica com ${lN(l)} leitões (limite ${LIM.leit})`);
+  if(LIM.enc>0&&n>LIM.enc)m.push(`a hora ${e.hora} fica com ${n} encomendas (limite ${LIM.enc})`);return m.join(' e ')}
+function limDlg(){
+  if(!DONO())return;const d=document.getElementById('dlg');if(d.open)d.close();
+  d.innerHTML=`<h2>⏱️ Limite por hora</h2><p class="sub">Quando uma hora chega ao limite, fica a vermelho e a app avisa antes de guardar. Deixe 0 para não ter limite. Vale para todos os aparelhos.</p><label class="fld" style="margin-top:12px">Leitões por hora<input id="ll" type="number" inputmode="numeric" min="0" step="1" value="${LIM.leit||0}"></label><p class="sub" style="margin:4px 0 0">Conta leitões inteiros, direitos e cortados (½ = 0,5). 4 kg ou 5 doses contam como 1 leitão.</p><label class="fld" style="margin-top:12px">Encomendas por hora<input id="le" type="number" inputmode="numeric" min="0" step="1" value="${LIM.enc||0}"></label><div class="row"><button type="button" class="ghost" id="lx">Cancelar</button><button type="button" class="pri" id="lo">Guardar</button></div>`;
+  d.querySelector('#lx').onclick=()=>d.close();
+  d.querySelector('#lo').onclick=async()=>{const v={leit:Math.max(0,Math.floor(+d.querySelector('#ll').value||0)),enc:Math.max(0,Math.floor(+d.querySelector('#le').value||0))};LIM=v;try{localStorage.setItem('cda_lim',JSON.stringify(v))}catch(e){}try{if(DB)await DB.doc('cfg/lim').set(v)}catch(e){}logA&&logA('Limite por hora alterado');d.close();aviso='Limite por hora guardado.';render()};
+  d.showModal();
+}
+function limAviso(m,ok,mudar){
+  const d=document.getElementById('dlg');if(d.open)d.close();
+  d.innerHTML=`<div class="alertv"><h2>⚠️ Hora cheia</h2><p>Com esta encomenda, ${esc(m)}.</p></div><div class="row" style="flex-wrap:wrap"><button type="button" class="ghost" id="lm">🕒 Mudar a hora</button><button type="button" class="pri alertok" id="lg">Guardar mesmo assim</button></div>`;
+  d.querySelector('#lm').onclick=()=>{d.close();mudar&&mudar()};
+  d.querySelector('#lg').onclick=()=>{d.close();ok()};
+  d.showModal();
+}
 const AUTOCOZ=()=>{try{return localStorage.getItem('cda_autocoz')!=='0'}catch(e){return true}};
 function imprimirTexto(txt,grande,dest){
   if(!TXTIMP()&&FILA())return filaEnviar(txt,grande,dest);
-  if(TXTIMP()){try{const E=new TextEncoder(),parts=[];String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach(p=>{parts.push(new Uint8Array([0x1B,0x40].concat(grande?[0x1D,0x21,0x11]:[]))),p.split('\n').forEach((l,k)=>{const m=l.charCodeAt(0),pre=m===1?[0x1D,0x21,0x11,0x1B,0x45,0x01]:m===2?[0x1D,0x21,0x00,0x1B,0x45,0x00]:m===3?[0x1D,0x21,0x11,0x1B,0x45,0x00]:[];if(pre.length)l=l.slice(1);parts.push(new Uint8Array((k?[0x0D,0x0A]:[]).concat(pre)));parts.push(E.encode(ascii(l)))});parts.push(new Uint8Array([0x1B,0x45,0x00])),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
+  if(TXTIMP()){try{const E=new TextEncoder(),parts=[];String(txt).split('\f').map(p=>p.replace(/\s+$/,'')).filter(p=>p.trim()).forEach(p=>{parts.push(new Uint8Array([0x1B,0x40].concat(grande?[0x1D,0x21,0x11]:[]))),p.split('\n').forEach((l,k)=>{const m=l.charCodeAt(0),pre=m===1?[0x1D,0x21,0x11,0x1B,0x45,0x01]:m===2?[0x1D,0x21,0x00,0x1B,0x45,0x00]:m===3?[0x1D,0x21,0x11,0x1B,0x45,0x00]:[];if(pre.length)l=l.slice(1);parts.push(new Uint8Array((k?[0x0D,0x0A]:[]).concat(pre)));String(l).split(/([\x04\x05])/).forEach(s=>{if(s==='\x04')parts.push(new Uint8Array([0x1D,0x42,0x01]));else if(s==='\x05')parts.push(new Uint8Array([0x1D,0x42,0x00]));else if(s)parts.push(E.encode(ascii(s)))})});parts.push(new Uint8Array([0x1B,0x45,0x00])),parts.push(new Uint8Array(grande?[0x1D,0x21,0x00]:[])),parts.push(new Uint8Array(CORTE()?[0x0D,0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A]))});
     const b=new Blob(parts,{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+(dest==='cozinha'?'cozinha':'caixa')+'-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     avisoImp(dest==='cozinha'?'🖨️ Enviado para a impressora da cozinha.':'🖨️ Enviado para a impressora da caixa.');return Promise.resolve(true)}catch(e){}}
   if(false){try{const tb=new TextEncoder().encode(ascii(String(txt).replace(/\s+$/,'')).replace(/\?/g,'?')),nl=new TextEncoder().encode(String(txt).replace(/\s+$/,'').split('\n').map(l=>ascii(l)).join('\r\n')),corte=CORTE()?[0x0A,0x0A,0x0A,0x0A,0x1D,0x56,0x42,0x03]:[0x0D,0x0A,0x0D,0x0A,0x0D,0x0A,0x0D,0x0A];const b=new Blob([new Uint8Array([0x1B,0x40]),nl,new Uint8Array(corte)],{type:'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='cda-imprimir-'+Date.now()+'.txt';a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000);
     aviso='🖨️ Enviado para a impressora de talões.';render();return Promise.resolve(true)}catch(e){}}
   return new Promise(res=>{
     let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
-    a.innerHTML='<pre class="ptxt"></pre>';a.firstChild.textContent=txt;document.documentElement.classList.add('imprime','imprimeTxt');
+    a.innerHTML='<pre class="ptxt"></pre>';a.firstChild.textContent=String(txt).replace(/[\x01-\x05]/g,'');document.documentElement.classList.add('imprime','imprimeTxt');
     let feito=false;const fim=ok=>{if(feito)return;feito=true;window.removeEventListener('afterprint',dep);setTimeout(()=>{document.documentElement.classList.remove('imprime','imprimeTxt');a.innerHTML=''},400);res(ok)};const dep=()=>fim(true);
     window.addEventListener('afterprint',dep);setTimeout(()=>{try{window.print();setTimeout(()=>fim(true),/iPhone|iPad|iPod/i.test(navigator.userAgent)?90000:1500)}catch(e){fim(false)}},80);
   });
@@ -1910,7 +1965,7 @@ function txtLista(l,preco,tit,porHora,cols){
   let ph0;
   l.forEach(e=>{
     if(porHora&&e.hora!==ph0){ph0=e.hora;ctr('***  '+(e.hora?'HORA '+e.hora:'SEM HORA')+'  ***');dash('-')}
-    lr((e.num?'No '+e.num+'  ':'')+(e.cliente||'Sem nome').toUpperCase(),e.hora?'HORA '+e.hora:'');
+    {const nb=e.num?' No '+e.num+' ':'',b=e.hora?'HORA '+e.hora:'',n0=ascii((e.cliente||'Sem nome').toUpperCase()),w=Math.max(0,cols-nb.length-(nb?1:0)-b.length-(b?1:0));L((nb?'\x04'+nb+'\x05 ':'')+n0.slice(0,w).padEnd(b?w:0)+(b?' '+b:''))}
     const n=e.ocn||ocNome(e.oc);L(ascii((n?n+' - ':'')+fmtD(e.data)));
     if(e.num&&!temLeitao(e))L('>> SEM LEITAO <<');
     if(e.desc)wr('Nota: '+e.desc,cols).forEach(x=>L(ascii(x)));
@@ -1928,7 +1983,7 @@ function txtCozinha(l,preco,porHora){
   return l.map(e=>{
     const out=[],L=t=>out.push(t),lr=(a,b)=>{a=ascii(a);b=ascii(b);L(a.slice(0,Math.max(0,cols-b.length-1)).padEnd(cols-b.length)+b)};
     const B='\x01',P='\x02',N='\x03',cp=cols*2;
-    {const a=e.num?'No '+e.num:'',b=e.hora||'SEM HORA';L(B+a.padEnd(cols-b.length)+b)}
+    {const a=e.num?' No '+e.num+' ':'',b=e.hora||'SEM HORA';L(B+(a?'\x04'+a+'\x05':'')+' '.repeat(Math.max(1,cols-a.length-b.length))+b)}
     wr((e.cliente||'Sem nome').toUpperCase(),cols).forEach(x=>L(B+x));
     const n=e.ocn||ocNome(e.oc);if(n)L(P+ascii(n+(e.data?' - '+fmtD(e.data):'')).slice(0,cp));
     if(e.num&&!temLeitao(e))L(B+'>> SEM LEITAO <<');
@@ -2167,7 +2222,7 @@ function vMesa(){
   const topo=`<div class="pos-top"><button type="button" class="ghost voltar" data-a="${reg?'cancReg':'voltar'}">← ${reg?'Cancelar':'Voltar'}</button><h2>${tit}</h2>${reg?'':`<span class="badge ${e.estado==='Paga'?'good':e.estado==='Entregue'?'warn':''}">${e.estado}</span>`}</div>`;
   // 1. Cliente e entrega
   POSOC='';POSHR='';const ocL=ocs(),ocChips=ocL.map(o=>`<button type="button" data-a="ocSel" data-i="${o.id}" class="pc${e.oc===o.id?' on':''}"><b>${esc(o.nome)}</b><small>${esc(fmtD(ocData(o)))}</small></button>`).join('')+(e.oc&&!ocL.some(o=>o.id===e.oc)?`<button type="button" class="pc on" disabled><b>${esc(e.ocn||'?')}</b><small>${esc(fmtD(e.data))}</small></button>`:'')+(lim?'':`<button type="button" data-a="ocSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra</small></button>`)+(DONO()&&!lim?`<button type="button" data-a="ocSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>`:'');
-  const hrChips=horas(e.hora).map(h=>{const L=S.enc.filter(x=>!x.rascunho&&x.id!==e.id&&x.data===e.data&&x.hora===h),n=L.length,nl=L.filter(temLeitao).length;return `<button type="button" data-a="hrSel" data-i="${h}" class="pc hc${e.hora===h?' on':''}${n>=8?' h3':n>=4?' h2':n?' h1':''}"><b>${h}</b><small>${n?n+' enc.'+(nl?' · '+nl+' 🐖':''):'livre'}</small></button>`}).join('')+`<button type="button" data-a="hrSel" data-i="__agora" class="pc x"><b>🕒</b><small>Agora</small></button><button type="button" data-a="hrSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra hora</small></button>${DONO()?'<button type="button" data-a="hrSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>':''}`;
+  const hrChips=horas(e.hora).map(h=>{const L=S.enc.filter(x=>!x.rascunho&&x.id!==e.id&&x.data===e.data&&x.hora===h),n=L.length,nl=L.filter(temLeitao).length,cg=horaCarga(e.data,h,e.id),ch=horaCheia(cg),lt=cg.l>0?lN(cg.l)+(LIM.leit>0?'/'+LIM.leit:'')+' 🐖':'';return `<button type="button" data-a="hrSel" data-i="${h}" class="pc hc${e.hora===h?' on':''}${ch?' hcheio':n>=8?' h3':n>=4?' h2':n?' h1':''}"><b>${h}</b><small>${ch?'CHEIA · ':''}${n?n+' enc.'+(lt?' · '+lt:''):'livre'}</small></button>`}).join('')+`<button type="button" data-a="hrSel" data-i="__agora" class="pc x"><b>🕒</b><small>Agora</small></button><button type="button" data-a="hrSel" data-i="__nova" class="pc x"><b>＋</b><small>Outra hora</small></button>${DONO()?'<button type="button" data-a="hrSel" data-i="__del" class="pc x"><b>−</b><small>Eliminar</small></button>':''}`;
   POSOC=ocChips;POSHR=hrChips;
   const sec1=`<section class="card sec${pst(e)==='pronta'&&e.estado!=='Paga'?' kok':''}" id="sec1"><h3><span class="n">1</span>Cliente e entrega</h3><div class="g2"><label class="fld">Telefone<input class="tl" type="tel" inputmode="tel" autocomplete="off" placeholder="ex.: 912 345 678 (opcional)" value="${esc(e.tel||'')}" aria-label="Telefone do cliente (opcional)"></label><label class="fld">Nome do cliente<input class="nm" placeholder="Nome do cliente" value="${esc(e.cliente)}" aria-label="Nome do cliente" autocomplete="off" autocapitalize="words" enterkeyhint="done"></label></div><div class="csug" id="csug" hidden></div><div class="pks"><button type="button" class="pk${e.oc?'':' falta'}" data-a="pkOc"><small>Ocasião</small><b>${esc(e.ocn||'Escolher')}</b><small>${e.oc&&e.data?esc(fmtD(e.data)):''}</small></button><button type="button" class="pk${e.hora?'':' falta'}" data-a="pkHr"><small>Hora</small><b>${esc(e.hora||'Escolher')}</b><small>${e.hora?(()=>{const n=S.enc.filter(x=>!x.rascunho&&x.id!==e.id&&x.data===e.data&&x.hora===e.hora).length;return n?n+' enc.':'livre'})():''}</small></button></div><div class="fld foc">Ocasião<div class="chs">${ocChips}</div></div><div class="fld fdt${DONO()&&!lim?'':' ro'}">Data${DONO()&&!lim?`<input class="dt" type="date" value="${esc(e.data||'')}" aria-label="Data de entrega">`:`<b class="dtx">📅 ${esc(e.data?diaLbl2(e.data):'—')}</b>`}</div><div class="fld fhr">Hora de recolha<div class="chs hrs">${hrChips}</div></div></section>`;
   // 2. Artigos
@@ -2209,9 +2264,9 @@ function vPainel(){
   return `<div class="painel"><div class="pos-top"><h2>🗂️ Back office</h2><button class="ghost" data-a="diaTrab">📅 ${d?esc(diaLbl2(d)):'Definir dia'}</button></div>
   <div class="kpis">${k('Encomendas do dia',L.length)}${k('Valor do dia',eur(val))}${k('Recebido',eur(rec),'good')}${k('Por receber',eur(por),'warn')}${k('Leitões do dia',qf(nl))}${k('Dívidas em aberto',eur(div),div>0?'bad':'')}</div>
   <h3 class="ph">Artigos e preços</h3><div class="ptiles">${b('tab','🏷️','Artigos e preços','Alterar preços, grupos e ordem','art')}${b('novoArt','＋','Novo artigo','Criar um produto novo')}</div>
-  <h3 class="ph">Listas e impressão</h3><div class="ptiles">${b('listaImp','🖨️','Listas completas','Imprimir / PDF de todas as encomendas')}${b('impDlg','🖨️','Impressoras','Caixa ou cozinha, para cada talão')}${b('mapa','📊','Mapa de produção','Quantidades por hora')}${b('numMenu','🔢','Numerar encomendas','Atribuir números do dia')}</div>
+  <h3 class="ph">Listas e impressão</h3><div class="ptiles">${b('listaImp','🖨️','Listas completas','Imprimir / PDF de todas as encomendas')}${b('impDlg','🖨️','Impressoras','Caixa ou cozinha, para cada talão')}${b('limDlg','⏱️','Limite por hora','Máximo de leitões e encomendas')}${b('mapa','📊','Mapa de produção','Quantidades por hora')}${b('numMenu','🔢','Numerar encomendas','Atribuir números do dia')}</div>
   <h3 class="ph">Análises e dinheiro</h3><div class="ptiles">${b('tab','📈','Análises','Comparar com o ano anterior','ana')}${b('caixa','💰','Caixa do dia','Dinheiro, MB, MB Way')}${b('contas','💳','Contas e dívidas','Clientes que devem')}${b('hist','📜','Histórico','Quem alterou o quê')}</div>
-  <h3 class="ph">Configuração</h3><div class="ptiles">${b('diaTrab','📅','Dia de trabalho','Escolher o dia das equipas')}${b('gOc','🎉','Ocasiões','Eliminar ocasiões antigas')}${b('gHr','🕒','Horas','Eliminar horas')}${DB?b('pins','🔑','PINs dos modos','Front office, cozinha, forno'):''}${b('bk','💾','Cópia de segurança','Guardar ou restaurar')}</div>
+  <h3 class="ph">Configuração</h3><div class="ptiles">${b('diaTrab','📅','Dia de trabalho','Escolher o dia das equipas')}${b('gOc','🎉','Ocasiões','Juntar ou eliminar ocasiões')}${b('gHr','🕒','Horas','Eliminar horas')}${DB?b('pins','🔑','PINs dos modos','Front office, cozinha, forno'):''}${b('bk','💾','Cópia de segurança','Guardar ou restaurar')}</div>
   <p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
 }
 function anaDados(ano,oc){
@@ -2242,6 +2297,11 @@ function vAnalise(){
   <div class="card" id="anaOc"><h3>Por ocasião</h3>${tOc}</div><div class="card" id="anaArt"><h3>Por artigo</h3>${tArt}</div></div>`;
 }
 function imprimirHTML(html){
+  if(EH_MOVEL()){
+    const css='body{font:15px/1.4 Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0;padding:14px}h1{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}.kpis{display:flex;flex-wrap:wrap;gap:8px}.kpi{border:1px solid #999;padding:6px 10px;border-radius:6px}.kpi small{display:block;font-size:11px;text-transform:uppercase}.kpi b{font-size:18px}.kpi span{display:block;font-size:12px}#bp{position:sticky;top:0;width:100%;padding:14px;font-size:18px;font-weight:700;background:#2b4a3a;color:#fff;border:0;border-radius:12px;margin-bottom:12px}@media print{#bp{display:none}body{padding:0}}';
+    const doc='<!DOCTYPE html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cozinha do Ave - Análises</title><style>'+css+'</style></head><body><button id="bp" onclick="window.print()">🖨️ Imprimir</button>'+html+'<script>setTimeout(function(){try{window.print()}catch(e){}},600)<\/script></body></html>';
+    try{const u=URL.createObjectURL(new Blob([doc],{type:'text/html'})),w=window.open(u,'_blank');setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},120000);if(w)return}catch(e){}
+  }
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a)}
   a.innerHTML='<div class="pdoc">'+html+'</div>';document.documentElement.classList.add('imprime','imprimeA4');
   const fim=()=>{window.removeEventListener('afterprint',fim);setTimeout(()=>{document.documentElement.classList.remove('imprime','imprimeA4');a.innerHTML=''},400)};
@@ -2261,7 +2321,7 @@ function formArt(title,v,onSave,onDel){
   d.querySelector('#f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));onSave({grupo:o.grupo.trim(),nome:o.nome.trim(),preco:num(o.preco),preco2:num(o.preco2),preco4:num(o.preco4),un:o.un});d.close();commit()};
 }
 function alerta(m){
-  const d=document.getElementById('dlg'),ok=/registada|guardadas/i.test(m);
+  const d=document.getElementById('dlg'),ok=/registad|guardad|juntad|alterad|apagad|enviad|impress|^🖨️|^✓|^✅|^Tema:|^Sinal de|passa a|volta a/i.test(m)&&!/não foi|^falta|^⚠️/i.test(m);
   if(d.open)d.close();
   d.innerHTML=ok?`<h2>Pronto</h2><p style="margin:10px 0 0;font-size:17px">${esc(m)}</p><div class="row"><button class="pri" id="ok" style="min-width:110px">OK</button></div>`:`<div class="alertv"><h2>⚠️ Atenção</h2><p>${esc(m)}</p></div><div class="row"><button class="pri alertok" id="ok" style="min-width:110px">OK</button></div>`;
   d.showModal();
@@ -2462,6 +2522,7 @@ function ocasionalDlg(){
 }
 function peso(a){const d=document.getElementById('dlg');d.innerHTML=`<form id="f"><h2>${esc(a.nome)}</h2><label>Peso (kg)<input name="p" inputmode="decimal" placeholder="ex.: 4,5" autocomplete="off"></label><label>Anotação (opcional)<input name="n" placeholder="ex.: bem passado" autocomplete="off"></label><p class="sub" id="pm"></p><div class="row"><button type="button" class="ghost" id="cx">Cancelar</button><button class="pri">Juntar</button></div></form>`;d.showModal();d.querySelector('input').focus();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#f').onsubmit=e=>{e.preventDefault();const fd2=new FormData(e.target),p=num(fd2.get('p'));if(p<=0){d.querySelector('#pm').textContent='Escreva o peso em kg.';return}d.close();addQ(a,Math.round(p*100)/100,false,'1',fd2.get('n'))}}
 const ACT={
+  limDlg:()=>limDlg(),
   impDlg:()=>impDlg(),
   sairModo:()=>{leave();open=null;tab='enc';setModo('');render();scrollTo(0,0)},
   sairApp:()=>{const d=document.getElementById('dlg');if(d.open)d.close();
@@ -2482,7 +2543,8 @@ const ACT={
   gHr:()=>gerirHora(),
   pkPag:()=>{const p=document.querySelector('.pos-r .pays');if(p)pkDlg('Pagamento',p.innerHTML)},
   posPag:i=>{posPag=i;pkFecha();{const PG={pago:'💶 Pago',sinal:'🪙 Sinal €',recolha:'🛍️ Na recolha'},x=document.querySelector('.ppk b');if(x)x.textContent=PG[i]}document.querySelectorAll('[data-a="posPag"]').forEach(b=>{const on=b.dataset.i===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})},
-  posOk:()=>{const e=S.enc.find(x=>x.id===open);if(!e)return;const id=e.id,pg=posPag,ds=document.querySelector('.ds');if(ds)e.desc=ds.value.trim();
+  posOk:(f)=>{const e=S.enc.find(x=>x.id===open);if(!e)return;
+    if(f!=='forca'){const m=limiteExcede(e);if(m){limAviso(m,()=>ACT.posOk('forca'),()=>ACT.pkHr&&ACT.pkHr());return}}const id=e.id,pg=posPag,ds=document.querySelector('.ds');if(ds)e.desc=ds.value.trim();
     const reg0=!!e.rascunho;if(e.rascunho)ACT.regOk();else ACT.confirmar();
     const E=S.enc.find(x=>x.id===id);if(!E||E.rascunho||open===id)return;
     if(reg0&&TXTOK()&&AUTOCOZ())imprimirTipo(txtCozinha([E],false,false),true,'nova');
