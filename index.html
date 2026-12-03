@@ -796,6 +796,10 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .pc.hcheio{background:#fdecea!important;border-color:#c0392b!important;color:#8a2a20!important}
 .pc.hcheio small{color:#b3261e!important;font-weight:700}
 .pc.hcheio.on{background:#b3261e!important;color:#fff!important}.pc.hcheio.on small{color:#fff!important}
+/* v6.4 análises: anos */
+.ana .chs.anos{flex-wrap:wrap}
+.ana .chs.anos .pc{min-width:84px}
+.ana .anota{background:#fff8e6;border:1px solid #e9cf8a}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -952,7 +956,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='6.3',VERSAO_DATA='03/12/2026';
+const VERSAO='6.4',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2269,31 +2273,57 @@ function vPainel(){
   <h3 class="ph">Configuração</h3><div class="ptiles">${b('diaTrab','📅','Dia de trabalho','Escolher o dia das equipas')}${b('gOc','🎉','Ocasiões','Juntar ou eliminar ocasiões')}${b('gHr','🕒','Horas','Eliminar horas')}${DB?b('pins','🔑','PINs dos modos','Front office, cozinha, forno'):''}${b('bk','💾','Cópia de segurança','Guardar ou restaurar')}</div>
   <p class="sub versao">Versão ${VERSAO} · ${VERSAO_DATA}</p></div>`;
 }
+const HIST={"2021":{"Véspera de Natal":{"i":{"Leitão cortado":["un",6.0],"Leitão inteiro direito":["un",6.0],"Dose leitão":["dose",8.0],"Leitão kg":["kg",1.0],"Vitela":["dose",2.0],"Lombo":["dose",3.0],"Batatas":["dose",9.0]}},"Natal":{"i":{"Leitão cortado":["un",45.0],"Leitão inteiro direito":["un",37.0],"Dose leitão":["dose",29.0],"Leitão kg":["kg",2.5],"Vitela":["dose",45.5],"Lombo":["dose",9.0],"Rojões":["dose",6.0],"Cabrito":["dose",43.25],"Filetes de pescada":["dose",3.0],"Batatas":["dose",161.0],"Salada":["dose",13.0],"Arroz parolo":["dose",5.0],"Arroz branco":["dose",4.0]}},"Véspera de Ano Novo":{"i":{"Leitão cortado":["un",29.5],"Leitão inteiro direito":["un",20.0],"Dose leitão":["dose",16.0],"Leitão kg":["kg",4.0],"Vitela":["dose",11.0],"Lombo":["dose",3.5],"Rojões":["dose",1.5],"Cabrito":["dose",7.0],"Batatas":["dose",85.0],"Salada":["dose",12.0],"Arroz parolo":["dose",7.0],"Arroz branco":["dose",4.0]}}},"2022":{"Ano Novo":{"i":{"Leitão cortado":["un",50.0],"Leitão inteiro direito":["un",49.5],"Dose leitão":["dose",24.0],"Leitão kg":["kg",2.5],"Vitela":["dose",31.0],"Lombo":["dose",10.5],"Rojões":["dose",5.0],"Cabrito":["dose",25.5],"Filetes de pescada":["dose",2.0],"Batatas":["dose",218.0],"Salada":["dose",4.0],"Arroz parolo":["dose",4.0],"Arroz branco":["dose",3.0]}},"Páscoa":{"i":{"Leitão cortado":["un",49.0],"Leitão inteiro direito":["un",18.0],"Dose leitão":["dose",42.0],"Leitão kg":["kg",5.0],"Vitela":["dose",43.75],"Lombo":["dose",8.5],"Rojões":["dose",5.0],"Cabrito":["dose",44.5],"Bacalhau":["dose",9.0],"Filetes de pescada":["dose",1.5],"Batatas":["dose",130.0],"Salada":["dose",12.0],"Arroz parolo":["dose",8.5],"Arroz branco":["dose",3.0]}},"Véspera de Natal":{"i":{"Leitão cortado":["un",11.0],"Leitão inteiro direito":["un",4.5],"Dose leitão":["dose",0.5],"Leitão kg":["kg",1.0],"Cabrito":["dose",1.0],"Bacalhau":["dose",0.5],"Batatas":["dose",16.0],"Salada":["dose",4.0],"Arroz parolo":["dose",2.0]}},"Natal":{"i":{"Leitão cortado":["un",52.5],"Leitão inteiro direito":["un",16.5],"Dose leitão":["dose",22.5],"Leitão kg":["kg",3.0],"Vitela":["dose",44.0],"Lombo":["dose",14.0],"Rojões":["dose",9.0],"Cabrito":["dose",62.0],"Bacalhau":["dose",1.0],"Filetes de polvo":["dose",1.0],"Filetes de pescada":["dose",3.0],"Batatas":["dose",127.0],"Salada":["dose",17.0],"Arroz parolo":["dose",9.0],"Arroz branco":["dose",4.5]}},"Véspera de Ano Novo":{"i":{"Leitão cortado":["un",27.0],"Leitão inteiro direito":["un",17.5],"Dose leitão":["dose",7.5],"Leitão kg":["kg",1.0],"Vitela":["dose",4.5],"Lombo":["dose",1.0],"Rojões":["dose",1.0],"Cabrito":["dose",7.5],"Bacalhau":["dose",3.5],"Batatas":["dose",53.0],"Salada":["dose",1.0],"Arroz parolo":["dose",1.0],"Arroz branco":["dose",2.0]},"nota":"não se vendeu mais porque se recusou"}},"2023":{"Ano Novo":{"i":{"Leitão cortado":["un",60.5],"Leitão inteiro direito":["un",22.0],"Dose leitão":["dose",18.5],"Leitão kg":["kg",3.5],"Vitela":["dose",45.0],"Lombo":["dose",13.5],"Rojões":["dose",6.5],"Cabrito":["dose",42.5],"Bacalhau":["dose",4.5],"Filetes de pescada":["dose",2.25],"Batatas":["dose",140.5],"Salada":["dose",10.0],"Arroz parolo":["dose",5.0],"Arroz branco":["dose",5.5]},"nota":"não se vendeu mais porque se recusou"},"Páscoa":{"i":{"Leitão cortado":["un",58.5],"Leitão inteiro direito":["un",22.5],"Dose leitão":["dose",34.5],"Leitão kg":["kg",8.0],"Vitela":["dose",64.0],"Lombo":["dose",13.0],"Rojões":["dose",4.5],"Cabrito":["dose",47.5],"Bacalhau":["dose",28.5],"Filetes de pescada":["dose",4.0],"Batatas":["dose",149.5],"Salada":["dose",8.0],"Arroz parolo":["dose",14.0],"Arroz branco":["dose",10.5]}},"Véspera de Natal":{"i":{"Leitão cortado":["un",12.5],"Leitão inteiro direito":["un",3.5],"Dose leitão":["dose",1.0],"Leitão kg":["kg",1.0],"Vitela":["dose",3.0],"Lombo":["dose",1.0],"Bacalhau":["dose",3.0],"Batatas":["dose",11.5],"Salada":["dose",2.0]}},"Natal":{"i":{"Leitão cortado":["un",52.5],"Leitão inteiro direito":["un",17.5],"Dose leitão":["dose",23.0],"Leitão kg":["kg",3.5],"Vitela":["dose",42.5],"Lombo":["dose",12.0],"Rojões":["dose",12.5],"Cabrito":["dose",56.5],"Bacalhau":["dose",3.0],"Filetes de pescada":["dose",2.0],"Batatas":["dose",126.5],"Salada":["dose",7.0],"Arroz parolo":["dose",5.0],"Arroz branco":["dose",6.0]}},"Véspera de Ano Novo":{"i":{"Leitão cortado":["un",21.0],"Leitão inteiro direito":["un",3.0],"Dose leitão":["dose",3.5],"Leitão kg":["kg",1.5],"Vitela":["dose",2.0],"Lombo":["dose",1.0],"Rojões":["dose",1.0],"Bacalhau":["dose",1.0],"Batatas":["dose",32.0],"Salada":["dose",3.0],"Arroz parolo":["dose",5.0]},"nota":"recusamos leitoes a partir do dia 26 não quizemos vender"}},"2024":{"Ano Novo":{"i":{"Leitão cortado":["un",42.0],"Leitão inteiro direito":["un",7.0],"Dose leitão":["dose",20.0],"Leitão kg":["kg",1.5],"Vitela":["dose",49.5],"Lombo":["dose",13.5],"Rojões":["dose",19.0],"Cabrito":["dose",36.5],"Bacalhau":["dose",4.5],"Filetes de pescada":["dose",3.5],"Batatas":["dose",97.5],"Salada":["dose",5.0],"Arroz parolo":["dose",9.5],"Arroz branco":["dose",2.5]},"nota":"recusamos leitoes a partir do dia 26 não quizemos vender"},"Páscoa":{"i":{"Leitão cortado":["un",2.0],"Leitão inteiro direito":["un",13.0],"Dose leitão":["dose",6.0],"Leitão kg":["kg",2.0],"Vitela":["dose",3.5],"Cabrito":["dose",5.5],"Bacalhau":["dose",3.0],"Batatas":["dose",1.0]}},"Véspera de Natal":{"i":{"Leitão cortado":["un",13.5],"Leitão inteiro direito":["un",16.0],"Dose leitão":["dose",7.5],"Leitão kg":["kg",3.5],"Vitela":["dose",3.5],"Lombo":["dose",3.0],"Cabrito":["dose",9.5],"Bacalhau":["dose",1.5],"Filetes de pescada":["dose",0.5],"Batatas":["dose",29.0],"Salada":["dose",1.0],"Arroz parolo":["dose",3.0]}},"Véspera de Ano Novo":{"i":{"Leitão cortado":["un",27.5],"Leitão inteiro direito":["un",31.0],"Dose leitão":["dose",20.5],"Leitão kg":["kg",3.0],"Vitela":["dose",8.0],"Lombo":["dose",1.0],"Rojões":["dose",4.0],"Cabrito":["dose",1.0],"Bacalhau":["dose",3.5],"Filetes de pescada":["dose",0.5],"Batatas":["dose",70.5],"Arroz parolo":["dose",1.0],"Arroz branco":["dose",0.5]}}},"2025":{"Páscoa":{"i":{"Leitão cortado":["un",3.5],"Leitão inteiro direito":["un",18.0],"Dose leitão":["dose",2.0],"Leitão kg":["kg",9.5],"Vitela":["dose",6.5],"Lombo":["dose",2.0],"Cabrito":["dose",4.5],"Bacalhau":["dose",2.0],"Filetes de pescada":["dose",1.0],"Batatas":["dose",3.0],"Arroz parolo":["dose",4.0],"Arroz branco":["dose",1.0]}},"Véspera de Natal":{"i":{"Leitão cortado":["un",13.0],"Leitão inteiro direito":["un",23.0],"Dose leitão":["dose",2.0],"Leitão kg":["kg",1.5],"Vitela":["dose",15.0],"Cabrito":["dose",3.5],"Bacalhau":["dose",3.25],"Filetes de pescada":["dose",0.5],"Batatas":["dose",18.0],"Arroz parolo":["dose",2.0]}},"Véspera de Ano Novo":{"i":{"Leitão cortado":["un",38.5],"Leitão inteiro direito":["un",26.0],"Dose leitão":["dose",8.5],"Leitão kg":["kg",4.0],"Vitela":["dose",11.0],"Cabrito":["dose",5.5],"Bacalhau":["dose",4.25],"Batatas":["dose",91.5],"Salada":["dose",7.0],"Arroz parolo":["dose",5.5]}}}};
+
+let anaCmp;
+const HIST_ALI={'Leitão cortado':['leitao cortado'],'Leitão inteiro direito':['leitao inteiro direito','leitao inteiro','leitao direito','leitao inteiro direito'],'Dose leitão':['dose leitao','dose de leitao','leitao dose','leitao doses'],'Leitão kg':['leitao kg','leitao ao kg','leitao (kg)'],'Vitela':['vitela','vitela assada'],'Lombo':['lombo','lombo assado'],'Rojões':['rojoes'],'Cabrito':['cabrito','cabrito assado'],'Bacalhau':['bacalhau','bacalhau assado'],'Filetes de polvo':['filetes de polvo','filetes polvo'],'Filetes de pescada':['filetes de pescada','filetes pescada'],'Batatas':['batatas','batata','batatas assadas','batatas fritas'],'Salada':['salada','salada mista'],'Arroz parolo':['arroz parolo'],'Arroz branco':['arroz branco']};
+const leitIt=i=>{if(!itLeit(i))return 0;const q=i.qtd*fatorQ(i);return i.un==='kg'?i.qtd/4:i.un==='dose'?q/5:(/direito|inteiro|cortado/.test(norm(base?base(i):i.nome))?q:0)};
+const leitHist=it=>{let l=0;Object.entries(it).forEach(([n,[u,q]])=>{if(!/^leit|^dose leit/i.test(norm(n)))return;l+=u==='kg'?q/4:u==='dose'?q/5:q});return l};
+function histOc(on){const md={'Véspera de Natal':'12-24','Natal':'12-25','Véspera de Ano Novo':'12-31','Ano Novo':'01-01'}[on];if(!md)return on;const o=ocs().find(o=>{try{return (o.data||(o.f?o.f(2000):'')).slice(5)===md}catch(e){return false}});return o?o.nome:on}
+function histArt(nome,u){const al=HIST_ALI[nome]||[norm(nome)];const a=S.art.find(x=>al.includes(norm(x.nome)));return a?{k:a.id,nome:a.nome,un:a.un==='kg'?'kg':a.un}:{k:'h:'+norm(nome),nome,un:u}}
 function anaDados(ano,oc){
   const A=S.enc.filter(e=>!e.rascunho&&(e.data||'').slice(0,4)===String(ano)&&(!oc||norm(e.ocn||'')===oc));
-  const ocM=new Map(),art=new Map();let T={n:0,v:0,l:0,kg:0};
-  A.forEach(e=>{const k=e.ocn||'Sem ocasião',o=ocM.get(k)||{n:0,v:0,l:0};const v=tot(e),l=(e.itens||[]).filter(i=>itLeit(i)&&i.un!=='kg').reduce((s2,i)=>s2+i.qtd*fatorQ(i),0);
+  const ocM=new Map(),art=new Map();let T={n:0,v:0,l:0,app:A.length,hist:[]};
+  A.forEach(e=>{const k=e.ocn||'Sem ocasião',o=ocM.get(k)||{n:0,v:0,l:0};const v=tot(e),l=(e.itens||[]).reduce((s2,i)=>s2+leitIt(i),0);
     o.n++;o.v+=v;o.l+=l;ocM.set(k,o);T.n++;T.v+=v;T.l+=l;
     (e.itens||[]).forEach(i=>{const a=S.art.find(x=>x.id===i.aid),nm2=a?a.nome:(base?base(i):i.nome),kk=i.aid||norm(nm2),r=art.get(kk)||{nome:nm2,un:i.un==='kg'?'kg':(a&&a.un)||i.un,q:0,v:0};r.q+=i.qtd*fatorQ(i);r.v+=i.qtd*i.preco;art.set(kk,r)})});
+  const H=HIST[String(ano)]||{},jaApp=new Set(A.map(e=>norm(e.ocn||'')));
+  Object.entries(H).forEach(([on0,d])=>{const on=histOc(on0);
+    if(oc&&norm(on)!==oc)return;if(jaApp.has(norm(on)))return;
+    const l=leitHist(d.i);ocM.set(on,{n:null,v:null,l,hist:true,nota:d.nota||''});T.l+=l;T.hist.push(on);
+    Object.entries(d.i).forEach(([n,[u,q]])=>{const h=histArt(n,u),r=art.get(h.k)||{nome:h.nome,un:h.un,q:0,v:0};r.q+=q;if(r.v!==null&&!A.length)r.v=null;art.set(h.k,r)});
+  });
+  if(!A.length&&T.hist.length){T.n=null;T.v=null}
   return{T,ocM,art};
 }
 function vAnalise(){
-  const anos=[...new Set(S.enc.filter(e=>!e.rascunho&&e.data).map(e=>+e.data.slice(0,4)))].sort((a,b)=>b-a);
-  const cur=new Date().getFullYear();if(!anos.includes(cur))anos.unshift(cur);
-  if(!anaAno||!anos.includes(anaAno))anaAno=anos[0];
-  const ant=anaAno-1,ocN=[...new Map(S.enc.filter(e=>!e.rascunho&&e.ocn).map(e=>[norm(e.ocn),e.ocn])).entries()];
-  const X=anaDados(anaAno,anaOc),Y=anaDados(ant,anaOc);
-  const dif=(a,b)=>{if(!b)return a?'<span class="dlt up">novo</span>':'';const p=Math.round((a-b)/b*100);return `<span class="dlt ${p>0?'up':p<0?'dn':''}">${p>0?'▲ +':p<0?'▼ ':''}${p}%</span>`};
-  const kp=(t,a,b,f)=>`<div class="kpi"><small>${t}</small><b>${f(a)}</b><span class="sub">${ant}: ${f(b)} ${dif(a,b)}</span></div>`;
-  const ocs2=[...new Set([...X.ocM.keys(),...Y.ocM.keys()])].sort((a,b)=>((X.ocM.get(b)||{v:0}).v+(Y.ocM.get(b)||{v:0}).v)-((X.ocM.get(a)||{v:0}).v+(Y.ocM.get(a)||{v:0}).v));
-  const z={n:0,v:0,l:0};
-  const tOc=ocs2.length?`<table class="atab"><thead><tr><th>Ocasião</th><th>Encomendas<br><small>${anaAno} / ${ant}</small></th><th>Valor<br><small>${anaAno} / ${ant}</small></th><th>Leitões<br><small>${anaAno} / ${ant}</small></th></tr></thead><tbody>${ocs2.map(k=>{const a=X.ocM.get(k)||z,b=Y.ocM.get(k)||z;return `<tr><td>${esc(k)}</td><td>${a.n} / ${b.n} ${dif(a.n,b.n)}</td><td>${eur(r2(a.v))} / ${eur(r2(b.v))} ${dif(a.v,b.v)}</td><td>${qf(r2(a.l))} / ${qf(r2(b.l))} ${dif(a.l,b.l)}</td></tr>`}).join('')}</tbody></table>`:'<p class="sub">Sem encomendas.</p>';
-  const keys=[...new Set([...X.art.keys(),...Y.art.keys()])].sort((a,b)=>((X.art.get(b)||{v:0}).v)-((X.art.get(a)||{v:0}).v)||((Y.art.get(b)||{v:0}).v)-((Y.art.get(a)||{v:0}).v));
-  const tArt=keys.length?`<table class="atab"><thead><tr><th>Artigo</th><th>Quantidade<br><small>${anaAno} / ${ant}</small></th><th>Valor<br><small>${anaAno} / ${ant}</small></th></tr></thead><tbody>${keys.map(k=>{const a=X.art.get(k)||{q:0,v:0},b=Y.art.get(k)||{q:0,v:0},r=X.art.get(k)||Y.art.get(k);return `<tr><td>${esc(r.nome)} <small class="sub">${esc(r.un||'')}</small></td><td>${qf(r2(a.q))} / ${qf(r2(b.q))} ${dif(a.q,b.q)}</td><td>${eur(r2(a.v))} / ${eur(r2(b.v))} ${dif(a.v,b.v)}</td></tr>`}).join('')}</tbody></table>`:'';
+  const anoS=new Set(S.enc.filter(e=>!e.rascunho&&e.data).map(e=>+e.data.slice(0,4)));Object.keys(HIST).forEach(y=>anoS.add(+y));
+  const cur=new Date().getFullYear();anoS.add(cur);const anos=[...anoS].sort((a,b)=>b-a);
+  if(!anaAno||!anos.includes(anaAno))anaAno=anos.includes(cur)?cur:anos[0];
+  const cmp=anaCmp===undefined?(anos.includes(anaAno-1)?anaAno-1:0):anaCmp;
+  const ocN=[...new Map(S.enc.filter(e=>!e.rascunho&&e.ocn).map(e=>[norm(e.ocn),e.ocn]).concat(Object.values(HIST).flatMap(o=>Object.keys(o)).map(n=>[norm(histOc(n)),histOc(n)]))).entries()];
+  const X=anaDados(anaAno,anaOc),Y=cmp?anaDados(cmp,anaOc):null;
+  const nul=v=>v===null||v===undefined;
+  const dif=(a,b)=>{if(!Y||nul(a)||nul(b))return'';if(!b)return a?'<span class="dlt up">novo</span>':'';const p=Math.round((a-b)/b*100);return `<span class="dlt ${p>0?'up':p<0?'dn':''}">${p>0?'▲ +':p<0?'▼ ':''}${p}%</span>`};
+  const F=f=>v=>nul(v)?'—':f(v);
+  const kp=(t,a,b,f)=>`<div class="kpi"><small>${t}</small><b>${F(f)(a)}</b>${Y?`<span class="sub">${cmp}: ${F(f)(b)} ${dif(a,b)}</span>`:''}</div>`;
+  const cel=(a,b,f)=>Y?`${F(f)(a)} / ${F(f)(b)} ${dif(a,b)}`:F(f)(a);
+  const hd=t=>`${t}<br><small>${Y?anaAno+' / '+cmp:anaAno}</small>`;
+  const sk=m=>(m&&(m.v||0))+(m&&(m.l||0));
+  const ocs2=[...new Set([...X.ocM.keys(),...(Y?Y.ocM.keys():[])])].sort((a,b)=>(sk(X.ocM.get(b))+sk(Y&&Y.ocM.get(b)))-(sk(X.ocM.get(a))+sk(Y&&Y.ocM.get(a))));
+  const z0={n:0,v:0,l:0},zN={n:null,v:null,l:0},zX=X.T.n===null?zN:z0,zY=Y&&Y.T.n===null?zN:z0;
+  const tOc=ocs2.length?`<table class="atab"><thead><tr><th>Ocasião</th><th>${hd('Encomendas')}</th><th>${hd('Valor')}</th><th>${hd('Leitões')}</th></tr></thead><tbody>${ocs2.map(k=>{const a=X.ocM.get(k)||zX,b=(Y&&Y.ocM.get(k))||zY;const nt=[a.nota,b.nota].filter(Boolean);return `<tr><td>${esc(k)}${a.hist||b.hist?' <small class="sub">📄</small>':''}${nt.length?`<br><small class="sub">${esc(nt[0])}</small>`:''}</td><td>${cel(a.n,b.n,v=>v)}</td><td>${cel(a.v,b.v,v=>eur(r2(v)))}</td><td>${cel(a.l,b.l,v=>qf(Math.round(v*10)/10))}</td></tr>`}).join('')}</tbody></table>`:'<p class="sub">Sem dados.</p>';
+  const sq=m=>(m&&m.v)||0;
+  const keys=[...new Set([...X.art.keys(),...(Y?Y.art.keys():[])])].sort((a,b)=>sq(X.art.get(b))-sq(X.art.get(a))||(((X.art.get(b)||{}).q||0)-((X.art.get(a)||{}).q||0))||(((Y&&Y.art.get(b))||{}).q||0)-(((Y&&Y.art.get(a))||{}).q||0));
+  const tArt=keys.length?`<table class="atab"><thead><tr><th>Artigo</th><th>${hd('Quantidade')}</th><th>${hd('Valor')}</th></tr></thead><tbody>${keys.map(k=>{const a=X.art.get(k)||{q:0,v:X.T.v===null?null:0},b=(Y&&Y.art.get(k))||{q:0,v:Y&&Y.T.v===null?null:0},r=X.art.get(k)||Y.art.get(k);return `<tr><td>${esc(r.nome)} <small class="sub">${esc(r.un||'')}</small></td><td>${cel(a.q,b.q,v=>qf(r2(v)))}</td><td>${cel(a.v,b.v,v=>eur(r2(v)))}</td></tr>`}).join('')}</tbody></table>`:'';
+  const hs=[[anaAno,X],[cmp,Y]].filter(([,d])=>d&&d.T.hist.length);
+  const nota=hs.length?`<div class="card anota"><b>📄 Dados do Excel</b><p class="sub" style="margin:4px 0 0">${hs.map(([y,d])=>`${y}: ${esc(d.T.hist.join(', '))}`).join(' · ')} — vêm dos mapas do ficheiro de faturação. Têm quantidades e leitões, mas não o número de encomendas nem valores (aparece —).</p></div>`:'';
+  const nEnc=y=>S.enc.filter(e=>!e.rascunho&&(e.data||'').slice(0,4)===String(y)).length,sub=y=>{const n=nEnc(y);return n?n+' enc.':HIST[String(y)]?'Excel':'—'};
   return `<div class="painel ana"><div class="pos-top"><button class="ghost voltar" data-a="tab" data-i="painel">← Painel</button><h2>📈 Análises</h2><button class="ghost" data-a="anaImp">🖨️ Imprimir</button></div>
-  <div class="card"><div class="fld" style="margin-top:0">Ano<div class="chs">${anos.map(a=>`<button type="button" class="pc${a===anaAno?' on':''}" data-a="anaAno" data-i="${a}"><b>${a}</b><small>vs ${a-1}</small></button>`).join('')}</div></div>
+  <div class="card"><div class="fld" style="margin-top:0">Ano<div class="chs anos">${anos.map(a=>`<button type="button" class="pc${a===anaAno?' on':''}" data-a="anaAno" data-i="${a}"><b>${a}</b><small>${sub(a)}</small></button>`).join('')}</div></div>
+  <div class="fld">Comparar com<div class="chs anos"><button type="button" class="pc${!cmp?' on':''}" data-a="anaCmp" data-i="0"><b>Não</b><small>só ${anaAno}</small></button>${anos.filter(a=>a!==anaAno).map(a=>`<button type="button" class="pc${a===cmp?' on':''}" data-a="anaCmp" data-i="${a}"><b>${a}</b><small>${sub(a)}</small></button>`).join('')}</div></div>
   <div class="fld">Ocasião<div class="cats" style="margin:0"><button type="button" class="${anaOc?'':'on'}" data-a="anaOc" data-i="">Todas</button>${ocN.map(([k,n])=>`<button type="button" class="${anaOc===k?'on':''}" data-a="anaOc" data-i="${esc(k)}">${esc(n)}</button>`).join('')}</div></div></div>
-  <div class="kpis">${kp('Encomendas',X.T.n,Y.T.n,v=>v)}${kp('Faturado',X.T.v,Y.T.v,v=>eur(r2(v)))}${kp('Leitões',X.T.l,Y.T.l,v=>qf(r2(v)))}${kp('Valor médio',X.T.n?X.T.v/X.T.n:0,Y.T.n?Y.T.v/Y.T.n:0,v=>eur(r2(v)))}</div>
+  ${nota}<div class="kpis">${kp('Encomendas',X.T.n,Y&&Y.T.n,v=>v)}${kp('Faturado',X.T.v,Y&&Y.T.v,v=>eur(r2(v)))}${kp('Leitões',X.T.l,Y&&Y.T.l,v=>qf(Math.round(v*10)/10))}${kp('Valor médio',X.T.n?X.T.v/X.T.n:(X.T.n===null?null:0),Y?(Y.T.n?Y.T.v/Y.T.n:(Y.T.n===null?null:0)):null,v=>eur(r2(v)))}</div>
   <div class="card" id="anaOc"><h3>Por ocasião</h3>${tOc}</div><div class="card" id="anaArt"><h3>Por artigo</h3>${tArt}</div></div>`;
 }
 function imprimirHTML(html){
@@ -2536,9 +2566,10 @@ const ACT={
     if(f.length){save();aviso='Falta '+f.join(', ')+'.';render();return}
     if(!e.rascunho&&dup(e.cliente,e.id,e.estado)){aviso=msgDup(e.cliente);render();return}
     posStep=2;commit();scrollTo(0,0);setTimeout(()=>{const a=document.getElementById('as');if(a&&!TOQUE())a.focus()},50)},
-  anaAno:i=>{anaAno=+i;render()},
+  anaAno:i=>{anaAno=+i;anaCmp=undefined;render()},
+  anaCmp:i=>{anaCmp=+i;render()},
   anaOc:i=>{anaOc=i;render()},
-  anaImp:()=>{const o=document.getElementById('anaOc'),r=document.getElementById('anaArt'),k=document.querySelector('.ana .kpis');const on=anaOc?((S.enc.find(e=>e.ocn&&norm(e.ocn)===anaOc)||{}).ocn||anaOc):'';imprimirHTML(`<h1>Cozinha do Ave · Análise ${anaAno} vs ${anaAno-1}${on?' · '+esc(on):''}</h1>${k?k.outerHTML:''}${o?o.innerHTML:''}${r?r.innerHTML:''}<p>Impresso em ${new Date().toLocaleString('pt-PT')}</p>`)},
+  anaImp:()=>{const o=document.getElementById('anaOc'),r=document.getElementById('anaArt'),k=document.querySelector('.ana .kpis');const on=anaOc?((S.enc.find(e=>e.ocn&&norm(e.ocn)===anaOc)||{}).ocn||anaOc):'';const cb=document.querySelector('[data-a=anaCmp].on'),cv=cb?+cb.dataset.i:0,on2=on||((Object.values(HIST).flatMap(o=>Object.keys(o)).map(histOc).find(n=>norm(n)===anaOc))||'');const nt=document.querySelector('.ana .anota');imprimirHTML(`<h1>Cozinha do Ave · Análise ${anaAno}${cv?' vs '+cv:''}${on2?' · '+esc(on2):''}</h1>${nt?nt.innerHTML:''}${k?k.outerHTML:''}${o?o.innerHTML:''}${r?r.innerHTML:''}<p>Impresso em ${new Date().toLocaleString('pt-PT')}</p>`)},
   gOc:()=>gerirOc(),
   gHr:()=>gerirHora(),
   pkPag:()=>{const p=document.querySelector('.pos-r .pays');if(p)pkDlg('Pagamento',p.innerHTML)},
