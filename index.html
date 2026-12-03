@@ -803,6 +803,7 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 .ana .adia{margin-top:14px}.ana .adia:first-of-type{margin-top:4px}
 .ana .adia h4{margin:0 0 4px;font-size:17px;padding:8px 10px;background:var(--bg2,#eef2ee);border-radius:10px}
 .ana .adia h4 small{font-weight:500}
+#dlg .pc.impoff.on{background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -959,7 +960,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.0',VERSAO_DATA='03/12/2026';
+const VERSAO='7.1',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1580,7 +1581,7 @@ const CORTE=()=>true;
 const IMP_TIPOS=[['nova','Nova encomenda (ao guardar)'],['lista','Lista de encomendas (Imprimir)'],['conta','Conta do cliente (🧾 Conta)'],['corrente','Conta corrente / dívidas'],['mapa','Mapa de produção']];
 const IMP_DEF={nova:'cozinha',lista:'cozinha',conta:'caixa',corrente:'caixa',mapa:'caixa'};
 let IMP=(()=>{try{return Object.assign({},IMP_DEF,JSON.parse(localStorage.getItem('cda_imp')||'{}'))}catch(e){return Object.assign({},IMP_DEF)}})();
-const IMP_NOME={caixa:'🧾 Caixa',cozinha:'🍳 Cozinha',perguntar:'❓ Perguntar'};
+const IMP_NOME={caixa:'🧾 Caixa',cozinha:'🍳 Cozinha',perguntar:'❓ Perguntar',nao:'🚫 Desligada'};
 function destDe(tipo){
   const v=IMP[tipo]||IMP_DEF[tipo]||'caixa';
   if(v!=='perguntar')return Promise.resolve(v);
@@ -1589,10 +1590,11 @@ function destDe(tipo){
     d.showModal();let r=null;d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{r=b.dataset.d;d.close()});d.querySelector('#dx').onclick=()=>d.close();
     d.addEventListener('close',()=>res(r),{once:true})},60));
 }
-function imprimirTipo(txt,grande,tipo){return destDe(tipo).then(dest=>dest?imprimirTexto(txt,grande,dest):false)}
+const IMPOFF=t=>!!t&&(IMP[t]||IMP_DEF[t])==='nao';
+function imprimirTipo(txt,grande,tipo){if(IMPOFF(tipo)){avisoImp('🚫 Impressão desligada para este talão (Back office › Impressoras).');return Promise.resolve(true)}return destDe(tipo).then(dest=>dest?imprimirTexto(txt,grande,dest):false)}
 function impDlg(){
   if(!DONO())return;const d=document.getElementById('dlg');if(d.open)d.close();const v=Object.assign({},IMP);
-  const pinta=()=>{d.innerHTML=`<h2>🖨️ Impressoras</h2><p class="sub">Escolha para onde vai cada talão. Vale para todos os aparelhos (no PC da caixa com o programa imprimir-talao).</p>${IMP_TIPOS.map(([k,t])=>`<div class="fld" style="margin-top:12px">${t}<div class="chs" style="flex-wrap:wrap">${['caixa','cozinha','perguntar'].map(o=>`<button type="button" class="pc${v[k]===o?' on':''}" data-k="${k}" data-o="${o}" style="min-width:104px"><b>${IMP_NOME[o]}</b></button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:16px"><button class="ghost" id="ix">Cancelar</button><button class="pri" id="io">Guardar</button></div>`;
+  const pinta=()=>{d.innerHTML=`<h2>🖨️ Impressoras</h2><p class="sub">Escolha para onde vai cada talão. Vale para todos os aparelhos (no PC da caixa com o programa imprimir-talao). <b>🚫 Desligada</b> = esse talão não é impresso.</p>${IMP_TIPOS.map(([k,t])=>`<div class="fld" style="margin-top:12px">${t}<div class="chs" style="flex-wrap:wrap">${['caixa','cozinha','perguntar','nao'].map(o=>`<button type="button" class="pc${v[k]===o?' on':''}${o==='nao'?' impoff':''}" data-k="${k}" data-o="${o}" style="min-width:104px"><b>${IMP_NOME[o]}</b></button>`).join('')}</div></div>`).join('')}<div class="row" style="margin-top:16px"><button class="ghost" id="ix">Cancelar</button><button class="pri" id="io">Guardar</button></div>`;
     d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{v[b.dataset.k]=b.dataset.o;pinta()});
     d.querySelector('#ix').onclick=()=>d.close();
     d.querySelector('#io').onclick=async()=>{IMP=v;try{localStorage.setItem('cda_imp',JSON.stringify(v))}catch(e){}try{if(DB)await DB.doc('cfg/imp').set(v)}catch(e){}logA&&logA('Impressoras alteradas');d.close();aviso='Impressoras guardadas.';render()}};
@@ -1678,6 +1680,7 @@ function imprimirTexto(txt,grande,dest){
   });
 }
 function imprimirTalao(doc){
+  if(doc&&IMPOFF(doc._tipo||'conta')){avisoImp('🚫 Impressão desligada para este talão (Back office › Impressoras).');return Promise.resolve(true)}
   if(TXTOK()&&doc&&(doc._txt||doc._draw)){try{return imprimirTipo(doc._txt||talaoTXT(doc._draw),false,doc._tipo||'conta')}catch(e){}}
   return imprimirTalao0(doc);
 }
