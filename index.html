@@ -961,7 +961,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.3',VERSAO_DATA='03/12/2026';
+const VERSAO='7.4',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1383,7 +1383,7 @@ function listaDlg(modo){
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
       await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
-  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTipo(txtCozinha(l,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
+  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()&&tl2()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTipo(txtCozinha(l,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
     m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
