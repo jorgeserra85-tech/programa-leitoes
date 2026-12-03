@@ -809,6 +809,16 @@ details.nota input{font-size:18px!important;min-height:52px;width:100%}
 #dlg .row.ofim{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
 #dlg .row.ofim .elp{min-height:40px;padding:6px 12px;font-size:14px;flex:0 0 auto;background:transparent}
 #dlg .row.ofim .fch{flex:1;min-height:60px;font-size:20px;max-width:none}
+/* v7.8 menu em 2 colunas */
+@media (min-width:560px){
+  #dlg:has(.mlist){width:min(920px,96vw);max-width:96vw}
+  #dlg .mlist{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+  #dlg .mlist>button{margin:0!important;min-height:52px;height:auto;text-align:left}
+  #dlg:has(.mlist) .row{margin-top:10px}
+  #dlg:has(.mlist) .row button{min-height:50px;min-width:140px}
+  #dlg:has(.mlist) .versao{margin:4px 0 0}
+  #dlg .mlist>#m-s{grid-column:1/-1}
+}
 
 h1.logo.semimg{line-height:1.2;font:700 22px "Bricolage Grotesque",Georgia,serif;color:var(--pine)}h1.logo.semimg img{display:none!important}h1.logo.semimg::before{content:"Cozinha do Ave"}
 </style>
@@ -965,7 +975,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='7.6',VERSAO_DATA='03/12/2026';
+const VERSAO='7.8',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1125,7 +1135,7 @@ const base=i=>String(i.nome).replace(/ \(1\/[24]\)$/,'');
 const frac=i=>i.tipo==='1/2'||i.tipo==='1/4'?i.tipo:'';
 const fv=t=>t==='1/2'?0.5:t==='1/4'?0.25:1;
 const nm=i=>base(i)+(i.nota?' ('+i.nota+')':'');
-const qtxt=i=>i.un==='kg'?qf(i.qtd)+' kg':(frac(i)?(i.qtd===1?frac(i):qf(i.qtd)+' x '+frac(i)):qf(i.qtd));
+const qtxt=i=>i.un==='kg'?qf(i.qtd)+(/(^|[^a-z])kg([^a-z]|$)/i.test(String(i.nome||''))?'':' kg'):(frac(i)?(i.qtd===1?frac(i):qf(i.qtd)+' x '+frac(i)):qf(i.qtd));
 const pr=i=>(Math.round(i.qtd*i.preco*100)/100).toFixed(2).replace('.',',');
 const eurP=n=>(Math.round((+n||0)*100)/100).toFixed(2).replace('.',',')+' EUR';
 function ticketPdf(e,preco){
