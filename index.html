@@ -959,7 +959,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='6.5',VERSAO_DATA='03/12/2026';
+const VERSAO='6.6',VERSAO_DATA='03/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2339,6 +2339,31 @@ function vAnalise(){
   ${nota}<div class="kpis">${kp('Encomendas',X.T.n,Y&&Y.T.n,v=>v)}${kp('Faturado',X.T.v,Y&&Y.T.v,v=>eur(r2(v)))}${kp('Leitões',X.T.l,Y&&Y.T.l,v=>qf(Math.round(v*10)/10))}${kp('Valor médio',X.T.n?X.T.v/X.T.n:(X.T.n===null?null:0),Y?(Y.T.n?Y.T.v/Y.T.n:(Y.T.n===null?null:0)):null,v=>eur(r2(v)))}</div>
   <div class="card" id="anaOc"><h3>Por ocasião</h3>${tOc}</div><div class="card" id="anaArt"><h3>Por artigo, em cada dia</h3>${tArt}</div></div>`;
 }
+function pdfAnalise(tit){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const doc=new J({unit:'mm',format:'a4'}),W=210,H=297,M=12,CW=W-2*M;let y=16;
+  const lim=t=>String(t||'').replace(/▲\s*/g,'').replace(/▼\s*/g,'').replace(/[\u{1F300}-\u{1FAFF}☀-➿️]/gu,'').replace(/\s+/g,' ').trim();
+  const F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)};
+  const nova=h=>{if(y+h>H-12){doc.addPage();y=16}};
+  const par=(t,b,z)=>{F(b,z);doc.splitTextToSize(lim(t),CW).forEach(l=>{nova(z*0.45);doc.text(l,M,y);y+=z*0.45});y+=1.5};
+  par(tit,1,15);
+  const nt=document.querySelector('.ana .anota');if(nt)par(nt.innerText,0,8.5);
+  const kp=[...document.querySelectorAll('.ana .kpis .kpi')].map(k=>lim(k.innerText.replace(/\n/g,' ')));if(kp.length){par(kp.join('   |   '),1,9.5);y+=1}
+  const tabela=(tb)=>{
+    const hd=[...tb.querySelectorAll('thead th')].map(th=>lim(th.innerText.replace(/\n/g,' '))),n=hd.length;if(!n)return;
+    const w0=n>=4?CW*0.34:CW*0.44,wr=(CW-w0)/(n-1),ws=[w0].concat(Array(n-1).fill(wr)),xs=ws.map((w,i)=>M+ws.slice(0,i).reduce((a,b)=>a+b,0));
+    const linha=(cels,b,fundo)=>{F(b,8.5);const ls=cels.map((c,i)=>doc.splitTextToSize(c,ws[i]-2.5)),h=Math.max(...ls.map(l=>l.length))*3.8+2;nova(h);
+      if(fundo){doc.setFillColor(232,236,232);doc.rect(M,y-3.6,CW,h,'F')}
+      ls.forEach((l,i)=>l.forEach((t,k)=>doc.text(t,xs[i]+1.2,y+k*3.8)));y+=h;doc.setDrawColor(200);doc.line(M,y-3.4,M+CW,y-3.4)};
+    linha(hd,1,true);
+    [...tb.querySelectorAll('tbody tr')].forEach(tr=>linha([...tr.children].map(td=>lim(td.innerText.replace(/\n/g,' '))),0,false));
+    y+=3;
+  };
+  const so=document.querySelector('#anaOc table');if(so){par('Por ocasião',1,12);tabela(so)}
+  const blocos=[...document.querySelectorAll('#anaArt .adia')];if(blocos.length){nova(14);par('Por artigo, em cada dia',1,12);blocos.forEach(b=>{const h=b.querySelector('h4');nova(12);par(h?h.innerText:'',1,10.5);const t=b.querySelector('table');if(t)tabela(t)})}
+  par('Impresso em '+new Date().toLocaleString('pt-PT'),0,8);
+  return doc;
+}
 function imprimirHTML(html){
   if(EH_MOVEL()){
     const css='body{font:15px/1.4 Arial,Helvetica,sans-serif;color:#000;background:#fff;margin:0;padding:14px}h1{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}.kpis{display:flex;flex-wrap:wrap;gap:8px}.kpi{border:1px solid #999;padding:6px 10px;border-radius:6px}.kpi small{display:block;font-size:11px;text-transform:uppercase}.kpi b{font-size:18px}.kpi span{display:block;font-size:12px}#bp{position:sticky;top:0;width:100%;padding:14px;font-size:18px;font-weight:700;background:#2b4a3a;color:#fff;border:0;border-radius:12px;margin-bottom:12px}@media print{#bp{display:none}body{padding:0}}';
@@ -2582,7 +2607,7 @@ const ACT={
   anaAno:i=>{anaAno=+i;anaCmp=undefined;render()},
   anaCmp:i=>{anaCmp=+i;render()},
   anaOc:i=>{anaOc=i;render()},
-  anaImp:()=>{const o=document.getElementById('anaOc'),r=document.getElementById('anaArt'),k=document.querySelector('.ana .kpis');const on=anaOc?((S.enc.find(e=>e.ocn&&norm(e.ocn)===anaOc)||{}).ocn||anaOc):'';const cb=document.querySelector('[data-a=anaCmp].on'),cv=cb?+cb.dataset.i:0,on2=on||((Object.values(HIST).flatMap(o=>Object.keys(o)).map(histOc).find(n=>norm(n)===anaOc))||'');const nt=document.querySelector('.ana .anota');imprimirHTML(`<h1>Cozinha do Ave · Análise ${anaAno}${cv?' vs '+cv:''}${on2?' · '+esc(on2):''}</h1>${nt?nt.innerHTML:''}${k?k.outerHTML:''}${o?o.innerHTML:''}${r?r.innerHTML:''}<p>Impresso em ${new Date().toLocaleString('pt-PT')}</p>`)},
+  anaImp:()=>{const o=document.getElementById('anaOc'),r=document.getElementById('anaArt'),k=document.querySelector('.ana .kpis');const on=anaOc?((S.enc.find(e=>e.ocn&&norm(e.ocn)===anaOc)||{}).ocn||anaOc):'';const cb=document.querySelector('[data-a=anaCmp].on'),cv=cb?+cb.dataset.i:0,on2=on||((Object.values(HIST).flatMap(o=>Object.keys(o)).map(histOc).find(n=>norm(n)===anaOc))||'');const nt=document.querySelector('.ana .anota');if(EH_MOVEL()){try{const d=pdfAnalise(`Cozinha do Ave - Análise ${anaAno}${cv?' vs '+cv:''}${on2?' - '+on2:''}`);if(d){imprimirDoc(d);return}}catch(e){}}imprimirHTML(`<h1>Cozinha do Ave · Análise ${anaAno}${cv?' vs '+cv:''}${on2?' · '+esc(on2):''}</h1>${nt?nt.innerHTML:''}${k?k.outerHTML:''}${o?o.innerHTML:''}${r?r.innerHTML:''}<p>Impresso em ${new Date().toLocaleString('pt-PT')}</p>`)},
   gOc:()=>gerirOc(),
   gHr:()=>gerirHora(),
   pkPag:()=>{const p=document.querySelector('.pos-r .pays');if(p)pkDlg('Pagamento',p.innerHTML)},
