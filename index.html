@@ -1254,6 +1254,55 @@ async function btPrint(bytes,m){
     m.textContent='Enviado para a impressora.';dev.gatt.disconnect();
   }catch(err){const n=err&&err.name;m.textContent=n==='NotFoundError'?'Cancelado.':n==='SecurityError'?'Esta página não tem permissão de Bluetooth aqui. Guarde o PDF e imprima pela app da impressora.':'Não foi possível imprimir por Bluetooth ('+(n||'erro')+').'}
 }
+// Folha A4 em tabela: encomendas seguidas por hora (faixa de cada hora) ou uma página por hora
+function pdfTabela(l,preco,tit,porHora){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  l=[...l].sort((a,b)=>(a.hora||'99:99').localeCompare(b.hora||'99:99')||((+a.num||1e9)-(+b.num||1e9)));
+  const doc=new J({unit:'mm',format:'a4'});
+  const PW=210,PH=297,M=10,TOP=24,BOT=PH-10,P=1.6,LH=4.4;
+  const cN=11,cH=15,cC=48,cT=preco?22:0,cA=PW-2*M-cN-cH-cC-cT;
+  const X={n:M,h:M+cN,c:M+cN+cH,a:M+cN+cH+cC,t:M+cN+cH+cC+cA};
+  const d0=new Date(),hoje2=d0.toLocaleDateString('pt-PT')+' '+d0.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+  const F=(b,sz)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz)};
+  let pg=0,y=TOP,hAt='';
+  const cab=hp=>{if(pg)doc.addPage();pg++;y=TOP;doc.setTextColor(0);
+    F(1,14);doc.text('COZINHA DO AVE - PEDIDOS DE COZINHA',PW/2,11,{align:'center'});
+    F(0,9);doc.text((porHora&&hp!==undefined?(hp?'HORA '+hp:'SEM HORA')+'  |  ':'')+(tit?tit+'  |  ':'')+l.length+' encomenda'+(l.length===1?'':'s')+'  |  '+hoje2,PW/2,17,{align:'center'});
+    doc.setLineWidth(0.3);doc.line(M,20,PW-M,20);
+    doc.setFillColor(225);doc.rect(M,y,PW-2*M,6.5,'F');doc.setLineWidth(0.2);doc.rect(M,y,PW-2*M,6.5);F(1,9);
+    doc.text('N.º',X.n+P,y+4.5);doc.text('Hora',X.h+P,y+4.5);doc.text('Cliente',X.c+P,y+4.5);doc.text('Artigos',X.a+P,y+4.5);if(preco)doc.text('Total',PW-M-P,y+4.5,{align:'right'});
+    y+=6.5};
+  const grupos=[];l.forEach(e=>{const h=e.hora||'';let g=grupos[grupos.length-1];if(!g||g.h!==h){g={h,L:[]};grupos.push(g)}g.L.push(e)});
+  grupos.forEach((g,gi)=>{
+    if(!pg||(porHora&&gi>0))cab(g.h);
+    if(y+8+10>BOT)cab(g.h);
+    doc.setFillColor(40);doc.rect(M,y,PW-2*M,7,'F');doc.setTextColor(255);F(1,11);
+    doc.text((g.h?'HORA '+g.h:'SEM HORA')+'  ·  '+g.L.length+' encomenda'+(g.L.length===1?'':'s'),X.n+P,y+5);
+    if(preco)doc.text(eurP(g.L.reduce((a,e)=>a+tot(e),0)),PW-M-P,y+5,{align:'right'});
+    doc.setTextColor(0);y+=7;
+    g.L.forEach(e=>{
+      F(1,10);const cli=doc.splitTextToSize(e.cliente||'Sem nome',cC-2*P);F(0,8);const tel=e.tel?[String(e.tel)]:[];
+      F(1,10);const it=(e.itens||[]).map(i=>{const q=qtxt(i),qw=doc.getTextWidth(q)+2;return{q,qw,r:doc.splitTextToSize(nm(i),cA-2*P-qw-(preco?0:0))}});
+      F(0,8.5);const nota=e.desc?doc.splitTextToSize('Nota: '+e.desc,cA-2*P):[];
+      const hA=(it.length?it.reduce((a,i)=>a+i.r.length*LH,0):LH)+nota.length*3.8,hC=cli.length*LH+tel.length*3.8;
+      const H=Math.max(hA,hC,LH)+2*P+1;
+      if(y+H>BOT){cab(g.h);F(1,9);doc.setTextColor(90);doc.text('(continuação '+(g.h?'HORA '+g.h:'SEM HORA')+')',X.n+P,y+4);doc.setTextColor(0);y+=5.5}
+      doc.setLineWidth(0.2);doc.rect(M,y,PW-2*M,H);[X.h,X.c,X.a].concat(preco?[X.t]:[]).forEach(x=>doc.line(x,y,x,y+H));
+      const ty=y+P+3.4;
+      if(e.num){F(1,11);doc.text(String(e.num),X.n+cN/2,ty,{align:'center'})}
+      F(1,10);if(e.hora)doc.text(e.hora,X.h+P,ty);
+      let yy=ty;F(1,10);cli.forEach(t=>{doc.text(t,X.c+P,yy);yy+=LH});if(tel.length){F(0,8);doc.setTextColor(90);doc.text(tel[0],X.c+P,yy-0.6);doc.setTextColor(0)}
+      yy=ty;if(!it.length){F(0,9);doc.text('(sem artigos)',X.a+P,yy);yy+=LH}
+      it.forEach(i=>{F(1,10);doc.text(i.q,X.a+P,yy);i.r.forEach(t=>{doc.text(t,X.a+P+i.qw,yy);ulD(doc,t,X.a+P+i.qw,yy);yy+=LH})});
+      if(nota.length){F(0,8.5);doc.setTextColor(70);nota.forEach(t=>{doc.text(t,X.a+P,yy-0.6);yy+=3.8});doc.setTextColor(0)}
+      if(preco){F(1,10);doc.text(eurP(tot(e)).replace(' EUR',''),PW-M-P,ty,{align:'right'});if(e.desconto>0){F(0,7.5);doc.text('desc. -'+eurP(Math.min(e.desconto,sub(e))).replace(' EUR',''),PW-M-P,ty+4,{align:'right'})}}
+      y+=H});
+    y+=3;
+  });
+  if(preco){if(y+9>BOT)cab();F(1,11);doc.setTextColor(200,0,0);doc.text('TOTAL '+eurP(l.reduce((a,e)=>a+tot(e),0)),PW-M-P,y+5,{align:'right'});doc.setTextColor(0)}
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);F(0,8);doc.setTextColor(90);doc.text('Página '+i+'/'+n,PW-M,PH-5,{align:'right'});doc.setTextColor(0)}
+  return doc;
+}
 function pdfLista(l,preco,tit,porHora){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
   if(porHora)l=[...l].sort((a,b)=>(a.hora||'99:99').localeCompare(b.hora||'99:99'));
@@ -1440,16 +1489,16 @@ function listaDlg(modo){
   const x=fd&&l.find(e=>e.data===fd),tit=[x?((x.ocn?x.ocn+' - ':'')+fmtD(fd)):'',fh&&fh!=='__sem'?'Hora '+fh:'',fl==='com'?'Com leitão':fl==='sem'?'Sem leitão':''].filter(Boolean).join(' / ');
   const imp=modo==='imp',d=document.getElementById('dlg');
   const ck=(id,t)=>`<label style="display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="${id}" style="width:22px;height:22px;margin:0;accent-color:var(--pine)">${t}</label>`;
-  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx" hidden>📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tb">Folha A4 (tabela por horas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx" hidden>📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
   const m=d.querySelector('#pm'),tl2=()=>d.querySelector('#fm').value==='tl';
-  const mk=()=>{const p=d.querySelector('#pp').checked,h=d.querySelector('#ph').checked,f=d.querySelector('#fm').value;if(f[0]==='e')return pdfEtiq(l,f,p);return tl2()?pdfTalao(l,p,tit,h):pdfLista(l,p,tit,h)};
+  const mk=()=>{const p=d.querySelector('#pp').checked,h=d.querySelector('#ph').checked,f=d.querySelector('#fm').value;if(f[0]==='e')return pdfEtiq(l,f,p);if(f==='tb')return pdfTabela(l,p,tit,h);return tl2()?pdfTalao(l,p,tit,h):pdfLista(l,p,tit,h)};
   d.querySelector('#tx').onclick=()=>{const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;textoDlg(c=>txtLista(l,pp,tit,ph,c),()=>listaDlg(modo),'talao-texto-'+(fd||hoje())+'.txt')};
   d.querySelector('#go').onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
       const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
-      await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
+      await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':d.querySelector('#fm').value==='tb'?'pedidos-tabela-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
   if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()&&tl2()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTipo(txtCozinha(l,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
     const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
