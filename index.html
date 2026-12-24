@@ -2092,7 +2092,8 @@ function mapaExtras(L){
   fora.forEach((q,k)=>push(sec1,'Fora das caixas: '+k,qf(q),1));
   sem.forEach(([e,kg])=>push(sec1,'Sem regra de caixa: '+(e.num?'Nº '+e.num+' ':'')+(e.cliente||'Sem nome'),qf(kg)+' kg',1));
   // ---- acompanhamentos (regra de 24/12/2026, contas feitas encomenda a encomenda)
-  // batatas pedidas: cada 1,5 doses = 1 grande; sobra > 1 = mais 1 grande; sobra até 1 = 1 pequena
+  // batatas pedidas: cada 3 doses = 2 grandes; o que sobra: até 2 doses = 1 pequena por dose (meia conta como 1), mais de 2 = 2 grandes
+  //   (1 = 1 pequena, 2 = 2 pequenas, 3 = 2 grandes, 4 = 2 grandes + 1 pequena)
   // doses de leitão: 1 dose = batata pequena + salada pequena; 1,5 ou 2 doses = batata grande + salada grande
   // vitela, lombo, cabrito: 1 dose = arroz parolo pequeno; 1,5 ou 2 = grande
   // filetes de pescada, rojões: 1 dose = arroz branco pequeno; 1,5 ou 2 = grande
@@ -2102,14 +2103,18 @@ function mapaExtras(L){
   const add=(k,v,e)=>{if(v>0){tot[k]+=v;ns[k].add(e.id)}};
   const dec=D=>{let g=0,p=0;while(D>2+1e-9){g++;D-=2}if(D>1+1e-9)g++;else if(D>1e-9)p++;return[p,g]};
   L.forEach(e=>{
-    let b=0,dl=0,dp=0,db=0;
+    let b=0,dl=0,dp=0,db=0,ds=0;
     (e.itens||[]).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=norm(base(i));
-      if(/batata/.test(n))b+=d;
+      if(/batata/.test(n))b+=d;                                   // batatas pedidas
+      else if(/salada/.test(n))ds+=d;                             // salada pedida
+      else if(/arroz parolo/.test(n))dp+=d;                       // arroz parolo pedido junta-se ao das carnes
+      else if(/arroz branco/.test(n))db+=d;                       // arroz branco pedido junta-se ao dos filetes/rojões
       else if(itLeit(i)&&i.un==='dose')dl+=d;
       else if(/^vitela( assada)?$/.test(n)||/^lombo/.test(n)||/cabrito/.test(n))dp+=d;
       else if(/filetes? (de )?pescada/.test(n)||/rojo/.test(n))db+=d});
-    if(b>0){let g=Math.floor(b/1.5+1e-9),r=b-1.5*g;if(r>1+1e-9)g++;else if(r>1e-9)add('batP',1,e);add('batG',g,e)}
+    if(b>0){let g=2*Math.floor(b/3+1e-9),r=b-1.5*g;if(r>2+1e-9)g+=2;else if(r>1e-9)add('batP',Math.ceil(r-1e-9),e);add('batG',g,e)}
     {const[p,g]=dec(dl);add('batP',p,e);add('salP',p,e);add('batG',g,e);add('salG',g,e)}
+    {const[p,g]=dec(ds);add('salP',p,e);add('salG',g,e)}
     {const[p,g]=dec(dp);add('parP',p,e);add('parG',g,e)}
     {const[p,g]=dec(db);add('brP',p,e);add('brG',g,e)}
   });
@@ -2133,8 +2138,8 @@ function mapaBlocks(dia,hi,hf,sep){
 function pdfMapaUm(blocks,tit,nEnc,kind){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
   const doc=new J({unit:'mm',format:'a4'}),M=10,W=210,PH=297,TOP=33,BOT=PH-8,G=5,F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)};
-  const its=blocks.map(b=>{const a=[],R=b.rows;R.forEach((r,ix)=>{if((ix===0||R[ix-1].sec!==r.sec)&&secV(r.sec))a.push({t:'s',x:r.sec});a.push({t:'r',x:r.nome,q:r.q});if(ix===R.length-1||R[ix+1].sec!==r.sec)tl(R,r.sec).forEach(t=>a.push({t:'t',x:t.l,q:t.q}))});if(!R.length)a.push({t:'e',x:'Sem artigos'});return{b,a}});
-  const hOf=(bl,z)=>{const lh=z*0.46;return lh*1.7+bl.a.reduce((s,i)=>s+(i.t==='s'?lh*1.2:i.t==='t'?lh*1.3:lh),0)+2};
+  const its=blocks.map(b=>{const a=[],R=b.rows;R.forEach((r,ix)=>{if((ix===0||R[ix-1].sec!==r.sec)&&secV(r.sec))a.push({t:'s',x:secNome(r.sec)});a.push({t:'r',x:r.nome,q:r.q});if(ix===R.length-1||R[ix+1].sec!==r.sec)tl(R,r.sec).forEach(t=>a.push({t:'t',x:t.l,q:t.q}))});if(!R.length)a.push({t:'e',x:'Sem artigos'});return{b,a}});
+  const hOf=(bl,z)=>{const lh=z*0.46;return lh*1.7+bl.a.reduce((s,i,k)=>s+(i.t==='s'?lh*1.2+(k?lh*0.45:0):i.t==='t'?lh*1.3:lh),0)+2};
   let best=null;
   for(let z=11;z>=5.5&&!best;z-=0.5){for(let nc=1;nc<=3&&!best;nc++){
     const cw=(W-2*M-(nc-1)*G)/nc;let col=0,y=TOP,ok=true;const pl=[];
@@ -2148,17 +2153,36 @@ function pdfMapaUm(blocks,tit,nEnc,kind){
   const{z,cw}=best,lh=z*0.46;
   best.pl.forEach(p=>{const x=M+p.col*(cw+G);let y=p.y;
     doc.setFillColor(40);doc.rect(x,y,cw,lh*1.5,'F');doc.setTextColor(255);F(1,z+1);doc.text(p.bl.b.tit+'  -  '+p.bl.b.L.length+' enc.',x+1.5,y+lh*1.05);doc.setTextColor(0);y+=lh*1.7;
-    p.bl.a.forEach(i=>{
-      if(i.t==='s'){doc.setFillColor(228);doc.rect(x,y-lh*0.2,cw,lh*1.1,'F');F(1,z-0.5);doc.text(i.x.toUpperCase(),x+1.5,y+lh*0.62);y+=lh*1.2}
+    p.bl.a.forEach((i,k)=>{
+      if(i.t==='s'){if(k)y+=lh*0.45;doc.setFillColor(228);doc.rect(x,y-lh*0.2,cw,lh*1.1,'F');F(1,z-0.5);doc.text(i.x.toUpperCase(),x+1.5,y+lh*0.62);y+=lh*1.2}
       else if(i.t==='t'){doc.setFillColor(0);doc.rect(x,y,cw,lh*1.2,'F');doc.setTextColor(255);F(1,z+0.5);doc.text(i.x.toUpperCase(),x+1.5,y+lh*0.85);doc.text(i.q,x+cw-1.5,y+lh*0.85,{align:'right'});doc.setTextColor(0);y+=lh*1.4}
       else if(i.t==='e'){F(0,z);doc.text(i.x,x+1.5,y+lh*0.8);y+=lh}
       else{F(1,z);const qw=doc.getTextWidth(i.q)+4;F(0,z);let nm=i.x;while(doc.getTextWidth(nm)>cw-qw-3&&nm.length>3)nm=nm.slice(0,-2);if(nm!==i.x)nm=nm.trimEnd()+'…';doc.text(nm,x+1.5,y+lh*0.8);ulD(doc,nm,x+1.5,y+lh*0.8);F(1,z);doc.text(i.q,x+cw-1.5,y+lh*0.8,{align:'right'});y+=lh}
     })});
   return doc;
 }
+// mapa por hora em A4: cada hora ocupa a largura toda da folha, uma por baixo da outra (várias páginas se for preciso)
+function pdfMapaLargo(blocks,tit,nEnc,kind){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const doc=new J({unit:'mm',format:'a4'}),M=10,W=210,PH=297,TOP=33,BOT=PH-10,z=12,lh=z*0.46,cw=W-2*M,F=(b,zz)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(zz)};
+  const its=blocks.map(b=>{const a=[],R=b.rows;R.forEach((r,ix)=>{if((ix===0||R[ix-1].sec!==r.sec)&&secV(r.sec))a.push({t:'s',x:secNome(r.sec)});a.push({t:'r',x:r.nome,q:r.q});if(ix===R.length-1||R[ix+1].sec!==r.sec)tl(R,r.sec).forEach(t=>a.push({t:'t',x:t.l,q:t.q}))});if(!R.length)a.push({t:'e',x:'Sem artigos'});return{b,a}});
+  const cab=()=>{doc.setTextColor(0);F(1,16);doc.text((kind||'MAPA DE QUANTIDADES')+' POR HORA',W/2,14,{align:'center'});F(0,9.5);doc.text('Encomendas pendentes'+(tit?' - '+tit:'')+' | '+nEnc+' encomenda'+(nEnc===1?'':'s'),W/2,20,{align:'center'});const ag=new Date();F(0,8.5);doc.text('Impresso em '+ag.toLocaleDateString('pt-PT')+' às '+ag.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}),W/2,25,{align:'center'});doc.setLineWidth(0.4);doc.line(M,28,W-M,28)};
+  cab();let y=TOP;
+  its.forEach(bl=>{const h=lh*1.7+bl.a.reduce((s,i)=>s+(i.t==='s'?lh*1.2:i.t==='t'?lh*1.4:lh*1.15),0);
+    if(y+Math.min(h,lh*6)>BOT){doc.addPage();cab();y=TOP}
+    doc.setFillColor(40);doc.rect(M,y,cw,lh*1.5,'F');doc.setTextColor(255);F(1,z+1);doc.text(bl.b.tit+'  -  '+bl.b.L.length+' enc.',M+2,y+lh*1.05);doc.setTextColor(0);y+=lh*1.7;
+    bl.a.forEach(i=>{if(y+lh*1.4>BOT){doc.addPage();cab();y=TOP}
+      if(i.t==='s'){doc.setFillColor(228);doc.rect(M,y-lh*0.2,cw,lh*1.1,'F');F(1,z-0.5);doc.text(i.x.toUpperCase(),M+2,y+lh*0.62);y+=lh*1.2}
+      else if(i.t==='t'){doc.setFillColor(0);doc.rect(M,y,cw,lh*1.2,'F');doc.setTextColor(255);F(1,z+0.5);doc.text(i.x.toUpperCase(),M+2,y+lh*0.85);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'});doc.setTextColor(0);y+=lh*1.4}
+      else if(i.t==='e'){F(0,z);doc.text(i.x,M+2,y+lh*0.8);y+=lh}
+      else{F(0,z);doc.text(i.x,M+2,y+lh*0.85);ulD(doc,i.x,M+2,y+lh*0.85);F(1,z);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'});doc.setLineDashPattern([0.6,0.8],0);doc.setLineWidth(0.15);doc.line(M,y+lh*1.08,M+cw,y+lh*1.08);doc.setLineDashPattern([],0);y+=lh*1.15}});
+    y+=4});
+  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);F(0,8);doc.text('Página '+k+'/'+n,W-M,PH-5,{align:'right'})}
+  return doc;
+}
 function pdfMapa(blocks,tit,nEnc,kind){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
-  if(blocks.length>1&&blocks[0].tit){const u=pdfMapaUm(blocks,tit,nEnc,kind);if(u)return u}
+  if(blocks.length>1&&blocks[0].tit){const u=pdfMapaLargo(blocks,tit,nEnc,kind);if(u)return u}
   const doc=new J({unit:'mm',format:'a4'}),M=15,W=210;let y=22;
   doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(kind||'MAPA DE QUANTIDADES',W/2,y,{align:'center'});y+=7;
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Encomendas pendentes'+(tit?' - '+tit:'')+' | '+nEnc+' encomenda'+(nEnc===1?'':'s'),W/2,y,{align:'center'});y+=5;
@@ -2171,7 +2195,7 @@ function pdfMapa(blocks,tit,nEnc,kind){
     if(!rows.length){doc.setFont('helvetica','normal');doc.setFontSize(11);doc.text('Sem artigos.',M,y)}
     rows.forEach((r,ix)=>{
       if(r.sec!==sec&&secV(r.sec)){sec=r.sec;if(y>262){doc.addPage();y=22}else if(y>40)y+=3;
-        doc.setFillColor(228);doc.rect(M,y-5.5,W-2*M,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(sec.toUpperCase(),M+2,y);y+=9}
+        doc.setFillColor(228);doc.rect(M,y-5.5,W-2*M,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(secNome(sec).toUpperCase(),M+2,y);y+=9}
       if(y>280){doc.addPage();y=22}
       doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(r.nome,M,y);ulD(doc,r.nome,M,y);doc.text(r.q,W-M,y,{align:'right'});
       doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(r.n+' encomenda'+(r.n===1?'':'s'),M,y+4.5);
@@ -2180,10 +2204,11 @@ function pdfMapa(blocks,tit,nEnc,kind){
   });
   return doc;
 }
+const secNome=s=>s==='Acompanhamentos (arroz, batatas, saladas)'?'Acompanhamentos de doses':s; // nome mostrado nos mapas para a parte calculada
 const secV=s=>s==='Caixas de leitão'||/^Acompanhamentos/.test(String(s||''));
-const mapaHtml=rows=>rows.map((r,ix)=>((ix===0||rows[ix-1].sec!==r.sec)&&secV(r.sec)?`<div class="sub" style="margin:16px 0 0;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--pine)">${esc(r.sec)}</div>`:'')+`<div class="it"><div class="grow"><b>${uD(r.nome)}</b><span class="sub">${r.n} encomenda${r.n===1?'':'s'}</span></div><b style="font-size:22px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(r.q)}</b></div>`+(ix===rows.length-1||rows[ix+1].sec!==r.sec?tl(rows,r.sec).map(t=>`<div class="it" style="background:#000;color:#fff;border-radius:8px;padding:8px 12px;margin-top:8px;border:0"><div class="grow"><b>${esc(t.l)}</b></div><b style="font-size:24px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(t.q)}</b></div>`).join(''):'')).join('');
+const mapaHtml=rows=>rows.map((r,ix)=>((ix===0||rows[ix-1].sec!==r.sec)&&secV(r.sec)?`<div class="sub" style="margin:16px 0 0;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--pine)">${esc(secNome(r.sec))}</div>`:'')+`<div class="it"><div class="grow"><b>${uD(r.nome)}</b><span class="sub">${r.n} encomenda${r.n===1?'':'s'}</span></div><b style="font-size:22px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(r.q)}</b></div>`+(ix===rows.length-1||rows[ix+1].sec!==r.sec?tl(rows,r.sec).map(t=>`<div class="it" style="background:#000;color:#fff;border-radius:8px;padding:8px 12px;margin-top:8px;border:0"><div class="grow"><b>${esc(t.l)}</b></div><b style="font-size:24px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(t.q)}</b></div>`).join(''):'')).join('');
 const MAPAS={q:{nome:'Quantidades',kind:'MAPA DE QUANTIDADES'},cx:{nome:'Caixas de leitão',kind:'CAIXAS DE LEITÃO'},ac:{nome:'Batatas, arroz e saladas',kind:'BATATAS, ARROZ E SALADAS'}};
-const filtMapa=(rows,t)=>rows.filter(r=>t==='cx'?r.sec==='Caixas de leitão':t==='ac'?/^Acompanhamentos/.test(r.sec):!(r.sec==='Caixas de leitão'||/^Acompanhamentos/.test(r.sec)));
+const filtMapa=(rows,t)=>rows.filter(r=>t==='cx'?r.sec==='Caixas de leitão':t==='ac'?r.sec==='Acompanhamentos (arroz, batatas, saladas)':!(r.sec==='Caixas de leitão'||/^Acompanhamentos/.test(r.sec)));
 function pdfMapaTalao(blocks,tit,nEnc,kind){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
   const W=80,M=4,CW=W-2*M,d0=new Date(),st=d0.toLocaleDateString('pt-PT')+' às '+d0.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
@@ -2197,7 +2222,7 @@ function pdfMapaTalao(blocks,tit,nEnc,kind){
       if(b.tit){doc.setFillColor(0);doc.rect(M,y-5,CW,7.5,'F');doc.setTextColor(255);F(1,12);doc.text(b.tit+' - '+b.L.length+' enc.',W/2,y,{align:'center'});doc.setTextColor(0);y+=9}
       const R=b.rows;let sec=null;
       R.forEach((r,ix)=>{
-        if(r.sec!==sec&&secV(r.sec)){sec=r.sec;y+=1;doc.setFillColor(225);doc.rect(M,y-4.2,CW,6,'F');F(1,9);doc.text(String(sec).toUpperCase(),M+1.5,y);y+=6}
+        if(r.sec!==sec&&secV(r.sec)){sec=r.sec;y+=1;doc.setFillColor(225);doc.rect(M,y-4.2,CW,6,'F');F(1,9);doc.text(String(secNome(sec)).toUpperCase(),M+1.5,y);y+=6}
         F(1,11);const qw=doc.getTextWidth(r.q)+3,rows=doc.splitTextToSize(r.nome,CW-qw);
         rows.forEach((x,k)=>{doc.text(x,M,y);ulD(doc,x,M,y);if(k===0)doc.text(r.q,W-M,y,{align:'right'});y+=4.9});
         doc.setLineWidth(0.15);doc.setLineDashPattern([0.8,0.8],0);doc.line(M,y-3.3,W-M,y-3.3);doc.setLineDashPattern([],0);y+=0.6;
@@ -2260,7 +2285,7 @@ function txtMapa(blocks,tit,nEnc,kind,cols){
     if(b.tit){ctr('***  '+b.tit+' - '+b.L.length+' enc.  ***');dash('-')}
     const R=b.rows;let sec=null;
     R.forEach((r,ix)=>{
-      if(r.sec!==sec&&secV(r.sec)){sec=r.sec;L('');L('== '+ascii(String(sec)).toUpperCase()+' ==')}
+      if(r.sec!==sec&&secV(r.sec)){sec=r.sec;L('');L('== '+ascii(String(secNome(sec))).toUpperCase()+' ==')}
       lr(DIR(r.nome),r.q);
       if(ix===R.length-1||R[ix+1].sec!==r.sec)tl(R,r.sec).forEach(t=>{L('*'.repeat(cols));lr(t.l.toUpperCase(),t.q);L('*'.repeat(cols))});
     });
