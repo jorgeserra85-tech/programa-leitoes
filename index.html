@@ -2035,6 +2035,7 @@ function opcoesDlg(i){
   }
   bt+=`<button id="o-ed" style="${bs}">${lim?'👁️ Ver / juntar artigos':'✏️ Editar'}</button>`;
   if(lim)bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
+  if((e.itens||[]).length)bt+=`<button id="o-rp" style="${bs}">🖨️ Reimprimir pedido</button>`;
   if(ADMIN)bt+=`<button id="o-et" style="${bs}" hidden>🏷️ Etiqueta</button>`;
   d.innerHTML=`<h2>${esc(e.cliente||'Sem nome')}</h2><p class="sub">${esc(dataTxt(e))} · ${eur(tot(e))} · ${e.estado}${e.pagoAnt?' · 💶 pago antecipado':''}</p>${ctcHtml(e)}${lim?'<p class="sub" style="color:var(--red)">Esta encomenda não é do dia de trabalho: só pode ver e juntar artigos.</p>':''}${diaFechado(e.data)?'<p class="fwarn">🔒 Este dia já foi fechado. Se alterar a encomenda, o fecho fica diferente — reabra e volte a fechar o dia no Back office.</p>':''}${(e.itens||[]).length?`<div class="osum">${(e.itens||[]).map(i=>`<div class="kit"><span class="kq">${esc(qtxt(i))}</span><span class="kn">${uD(nm(i))}</span></div>`).join('')}${e.desc?`<div class="sub" style="margin-top:4px">📝 ${esc(e.desc)}</div>`:''}</div>`:''}<div class="opg">${bt}</div><div class="row ofim">${ADMIN?'<button type="button" class="danger elp" id="o-el">🗑️ Eliminar</button>':''}<button type="button" class="pri fch" id="cx">Fechar</button></div>`;
   d.showModal();
@@ -2047,6 +2048,9 @@ function opcoesDlg(i){
   const ch=d.querySelector('#o-ch');if(ch)ch.onclick=()=>{d.close();ACT.chegou(i)};
   d.querySelector('#o-ed').onclick=()=>{d.close();ACT.abrir(i)};
   const et=d.querySelector('#o-et');if(et)et.onclick=()=>etqDlg(i);
+  const rp=d.querySelector('#o-rp');if(rp)rp.onclick=()=>{const e2=S.enc.find(x=>x.id===i);if(!e2)return; // volta a imprimir o pedido de cozinha (o mesmo talão de quando se guardou)
+    if(TXTOK()){rp.disabled=true;rp.textContent='A enviar…';imprimirTipo(txtCozinha([e2],false,false),true,'nova').then(ok=>{d.close();logA('Reimprimiu o pedido de '+(e2.cliente||'')+(e2.num?' (Nº '+e2.num+')':''));aviso=ok===false?'⚠️ O pedido não foi impresso.':'🖨️ Pedido reimpresso.';render()})}
+    else{open=i;d.close();pedidoDlg()}};
   const ct=d.querySelector('#o-ct');if(ct)ct.onclick=()=>{const e2=S.enc.find(x=>x.id===i);d.close();if(e2)imprimir80((d=>{if(d){d._txt=txtContaEnc(e2);d._tipo='conta'}return d})(pdfContaEnc(e2)),'conta-'+(norm(e2.cliente||'').replace(/[^a-z0-9]+/g,'-')||'cliente'),ct)};
   const el=d.querySelector('#o-el');
   if(el)el.onclick=()=>{if(!ADMIN)return;d.close();elimConf(e,()=>{logA('Eliminou a encomenda de '+(e.cliente||'Sem nome')+(e.num?' (Nº '+e.num+')':'')+' · '+fmtD(e.data)+' · '+eur(tot(e)));S.enc=S.enc.filter(x=>x.id!==i);commit()},()=>opcoesDlg(i))};
