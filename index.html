@@ -2206,7 +2206,7 @@ function pdfMapa(blocks,tit,nEnc,kind){
   return doc;
 }
 const secNome=s=>s==='Acompanhamentos (arroz, batatas, saladas)'?'Acompanhamentos de doses':s; // nome mostrado nos mapas para a parte calculada
-const secV=s=>s==='Caixas de leitão'||/^Acompanhamentos/.test(String(s||''));
+const secV=s=>s==='Caixas de leitão'||(/^Acompanhamentos/.test(String(s||''))&&s!=='Acompanhamentos (arroz, batatas, saladas)'); // a parte calculada (batatas/arroz/saladas) não leva título
 const mapaHtml=rows=>rows.map((r,ix)=>((ix===0||rows[ix-1].sec!==r.sec)&&secV(r.sec)?`<div class="sub" style="margin:16px 0 0;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--pine)">${esc(secNome(r.sec))}</div>`:'')+`<div class="it"><div class="grow"><b>${uD(r.nome)}</b><span class="sub">${r.n} encomenda${r.n===1?'':'s'}</span></div><b style="font-size:22px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(r.q)}</b></div>`+(ix===rows.length-1||rows[ix+1].sec!==r.sec?tl(rows,r.sec).map(t=>`<div class="it" style="background:#000;color:#fff;border-radius:8px;padding:8px 12px;margin-top:8px;border:0"><div class="grow"><b>${esc(t.l)}</b></div><b style="font-size:24px;font-family:'Bricolage Grotesque',Georgia,serif,'Noto Color Emoji'">${esc(t.q)}</b></div>`).join(''):'')).join('');
 const MAPAS={q:{nome:'Quantidades',kind:'MAPA DE QUANTIDADES'},cx:{nome:'Caixas de leitão',kind:'CAIXAS DE LEITÃO'},ac:{nome:'Batatas, arroz e saladas',kind:'BATATAS, ARROZ E SALADAS'}};
 const filtMapa=(rows,t)=>rows.filter(r=>t==='cx'?r.sec==='Caixas de leitão':t==='ac'?r.sec==='Acompanhamentos (arroz, batatas, saladas)':!(r.sec==='Caixas de leitão'||/^Acompanhamentos/.test(r.sec)));
