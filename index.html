@@ -2063,10 +2063,12 @@ function elimConf(e,sim,nao){
   d.showModal();
 }
 const diaLbl=d=>{const x=S.enc.find(e=>e.data===d&&e.ocn);return(x?x.ocn+' - ':'')+fmtD(d)};
-let mHi='',mHf='',mSep=false,mTipo='q',mFmt='a4';
+let mHi='',mHf='',mSep=false,mTipo='q',mFmt='a4',mFalta=false;
+// "Só o que falta sair": tira os artigos de leitão das encomendas com o forno pronto e os da cozinha das encomendas marcadas como prontas
+const itensF=e=>(e.itens||[]).filter(i=>!mFalta||(itLeit(i)?!e.fornoOk:!e.pronta));
 function mapaQ(dia,hi,hf,hora){
-  const L=S.enc.filter(e=>!e.rascunho&&e.estado==='Pendente'&&(MODO!=='forno'||temLeitao(e))&&(!dia||e.data===dia)&&(!hi||(e.hora&&e.hora>=hi))&&(!hf||(e.hora&&e.hora<=hf))&&(!hora||(hora==='__sem'?!e.hora:e.hora===hora))),m=new Map();
-  L.forEach(e=>(e.itens||[]).forEach(i=>{
+  const L=S.enc.filter(e=>!e.rascunho&&e.estado==='Pendente'&&(MODO!=='forno'||temLeitao(e))&&(!dia||e.data===dia)&&(!hi||(e.hora&&e.hora>=hi))&&(!hf||(e.hora&&e.hora<=hf))&&(!hora||(hora==='__sem'?!e.hora:e.hora===hora))&&(!mFalta||itensF(e).length)),m=new Map();
+  L.forEach(e=>itensF(e).forEach(i=>{
     const t=i.tipo||'1',k=(i.aid||base(i))+'|'+t+'|'+i.un;let r=m.get(k);
     if(!r){const ix=S.art.findIndex(a=>a.id===i.aid),g=ix<0?'Outros':S.art[ix].grupo;r={nome:(t!=='1'?t+' ':'')+base(i),un:i.un,t,ord:ix<0?999:ix,sec:i.ocas?'Ocasionais':(i.un==='kg'?g+' ao kg':g),qtd:0,es:new Set()};m.set(k,r)}
     r.qtd+=i.qtd;r.es.add(e.id)}));
@@ -2079,7 +2081,7 @@ function mapaExtras(L){
   // ---- caixas de leitão
   const cx={dir:new Set(),meio:new Set(),kg:new Set()},cn={dir:0,meio:0,kg:0},sem=[],fora=new Map();
   L.forEach(e=>{let kg=0;
-    (e.itens||[]).forEach(i=>{if(!itLeit(i))return;
+    itensF(e).forEach(i=>{if(!itLeit(i))return;
       if(i.un==='kg'){kg+=i.qtd;return}
       if(i.un==='dose')return;                               // doses não calculam
       const meio=i.tipo==='1/2',nome=nN(i);
@@ -2108,7 +2110,7 @@ function mapaExtras(L){
   const dec=D=>{let g=0,p=0;while(D>2+1e-9){g++;D-=2}if(D>1+1e-9)g++;else if(D>1e-9)p++;return[p,g]};
   L.forEach(e=>{
     let b=0,dl=0,dp=0,db=0,ds=0;
-    (e.itens||[]).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=norm(base(i));
+    itensF(e).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=norm(base(i));
       if(/batata/.test(n))b+=d;                                   // batatas pedidas
       else if(/salada/.test(n))ds+=d;                             // salada pedida
       else if(/arroz parolo/.test(n))dp+=d;                       // arroz parolo pedido junta-se ao das carnes
@@ -2343,18 +2345,19 @@ function textoDlg(gerar,volta,nome){
 }
 function dadosMapa(dia){
   const bl0=mapaBlocks(dia,mHi,mHf,mSep),nE=new Set(bl0.flatMap(b=>b.L.map(e=>e.id))).size;
-  const faixa=(mHi||mHf)?'das '+(mHi||'início')+' às '+(mHf||'fim'):'',tit=[dia?diaLbl(dia):'',faixa].filter(Boolean).join(' / ');
+  const faixa=(mHi||mHf)?'das '+(mHi||'início')+' às '+(mHf||'fim'):'',tit=[dia?diaLbl(dia):'',faixa,mFalta?'SÓ O QUE FALTA SAIR':''].filter(Boolean).join(' / ');
   return{bl0,nE,tit};
 }
 function imprimirMapaDlg(dia,volta){
   const{bl0,nE,tit}=dadosMapa(dia),mp=MAPAS[mTipo]||MAPAS.q,d=document.getElementById('dlg');
   const bl=bl0.map(b=>({...b,rows:filtMapa(b.rows,mTipo)})).filter(b=>b.rows.length),any=bl.length>0;
   const seg=Object.entries(MAPAS).map(([k,v])=>`<button data-t="${k}" class="${mTipo===k?'on':''}">${v.nome}</button>`).join('');
-  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx" hidden>📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><div class="seg" style="margin-top:6px"><button data-fx="0" class="${!mFalta?'on':''}">Tudo o que está pendente</button><button data-fx="1" class="${mFalta?'on':''}">🔥 Só o que falta sair (forno e cozinha)</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx" hidden>📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   if(!d.open)d.showModal();
   d.querySelector('#cx').onclick=()=>volta();
   d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{mTipo=b.dataset.t;imprimirMapaDlg(dia,volta)});
   d.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{mFmt=b.dataset.f;imprimirMapaDlg(dia,volta)});
+  d.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{mFalta=b.dataset.fx==='1';imprimirMapaDlg(dia,volta)});
   const m=d.querySelector('#pm'),mk=()=>(mFmt==='tl'?pdfMapaTalao:pdfMapa)(bl,tit,nE,mp.kind),nomeFic='mapa-'+mTipo+(mFmt==='tl'?'-talao':'')+'-'+(dia||hoje())+(mHi||mHf?'-'+(mHi||'')+'_'+(mHf||''):'').replace(/:/g,'')+'.pdf';
   const bt=d.querySelector('#bt'),go=d.querySelector('#go'),tx=d.querySelector('#tx');
   if(tx)tx.onclick=()=>textoDlg(c=>txtMapa(bl,tit,nE,mp.kind,c),()=>imprimirMapaDlg(dia,volta),'mapa-'+mTipo+'-texto-'+(dia||hoje())+'.txt');
