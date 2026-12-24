@@ -2051,7 +2051,7 @@ function opcoesDlg(i){
   const rp=d.querySelector('#o-rp');if(rp)rp.onclick=()=>{const e2=S.enc.find(x=>x.id===i);if(!e2)return; // volta a imprimir o pedido de cozinha (o mesmo talão de quando se guardou)
     if(TXTOK()){rp.disabled=true;rp.textContent='A enviar…';imprimirTipo(txtCozinha([e2],false,false),true,'nova').then(ok=>{d.close();logA('Reimprimiu o pedido de '+(e2.cliente||'')+(e2.num?' (Nº '+e2.num+')':''));aviso=ok===false?'⚠️ O pedido não foi impresso.':'🖨️ Pedido reimpresso.';render()})}
     else{open=i;d.close();pedidoDlg()}};
-  const ct=d.querySelector('#o-ct');if(ct)ct.onclick=()=>{const e2=S.enc.find(x=>x.id===i);d.close();if(e2)imprimir80((d=>{if(d){d._txt=txtContaEnc(e2);d._tipo='conta'}return d})(pdfContaEnc(e2)),'conta-'+(norm(e2.cliente||'').replace(/[^a-z0-9]+/g,'-')||'cliente'),ct)};
+  const ct=d.querySelector('#o-ct');if(ct)ct.onclick=()=>{const e2=S.enc.find(x=>x.id===i);d.close();if(e2){contaPagar=e2.id;clearTimeout(contaPagarT);contaPagarT=setTimeout(()=>{contaPagar=null},20000)}if(e2)imprimir80((d=>{if(d){d._txt=txtContaEnc(e2);d._tipo='conta'}return d})(pdfContaEnc(e2)),'conta-'+(norm(e2.cliente||'').replace(/[^a-z0-9]+/g,'-')||'cliente'),ct)};
   const el=d.querySelector('#o-el');
   if(el)el.onclick=()=>{if(!ADMIN)return;d.close();elimConf(e,()=>{logA('Eliminou a encomenda de '+(e.cliente||'Sem nome')+(e.num?' (Nº '+e.num+')':'')+' · '+fmtD(e.data)+' · '+eur(tot(e)));S.enc=S.enc.filter(x=>x.id!==i);commit()},()=>opcoesDlg(i))};
 }
@@ -2695,12 +2695,17 @@ function formArt(title,v,onSave,onDel){
   if(onDel){const b=d.querySelector('#dl');b.onclick=()=>{if(b.dataset.s){onDel();d.close();commit()}else{b.dataset.s=1;b.textContent='Confirmar apagar'}}}
   d.querySelector('#f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));onSave({grupo:o.grupo.trim(),nome:o.nome.trim(),preco:num(o.preco),preco2:num(o.preco2),preco4:num(o.preco4),un:o.un});d.close();commit()};
 }
+// depois de tirar a conta, o aviso "Pronto" mostra também o botão Pagar dessa encomenda
+let contaPagar=null,contaPagarT=0;
 function alerta(m){
+  const cp=contaPagar&&S.enc.find(x=>x.id===contaPagar);contaPagar=null;
   const d=document.getElementById('dlg'),ok=/registad|guardad|juntad|alterad|apagad|enviad|impress|^🖨️|^✓|^✅|^Tema:|^Sinal de|passa a|volta a/i.test(m)&&!/não foi|^falta|^⚠️/i.test(m);
   if(d.open)d.close();
-  d.innerHTML=ok?`<h2>Pronto</h2><p style="margin:10px 0 0;font-size:17px">${esc(m)}</p><div class="row"><button class="pri" id="ok" style="min-width:110px">OK</button></div>`:`<div class="alertv"><h2>⚠️ Atenção</h2><p>${esc(m)}</p></div><div class="row"><button class="pri alertok" id="ok" style="min-width:110px">OK</button></div>`;
+  const pgB=ok&&cp&&cp.estado!=='Paga'&&!limOutro(cp)?`<button class="pri" id="okpg" style="min-width:150px">${cp.pagoAnt?'📦 Marcar entregue':'💶 Pagar'}</button>`:'';
+  d.innerHTML=ok?`<h2>Pronto</h2><p style="margin:10px 0 0;font-size:17px">${esc(m)}</p><div class="row">${pgB?'<button class="ghost" id="ok" style="min-width:110px">OK</button>'+pgB:'<button class="pri" id="ok" style="min-width:110px">OK</button>'}</div>`:`<div class="alertv"><h2>⚠️ Atenção</h2><p>${esc(m)}</p></div><div class="row"><button class="pri alertok" id="ok" style="min-width:110px">OK</button></div>`;
   d.showModal();
   d.querySelector('#ok').onclick=()=>{d.close();if(/nome/i.test(m)){const n=document.querySelector('.nm');if(n)n.focus()}};
+  const bp=d.querySelector('#okpg');if(bp)bp.onclick=()=>{d.close();const e=S.enc.find(x=>x.id===cp.id);if(!e||e.estado==='Paga')return;if(e.pagoAnt){e.estado='Paga';e.pagoEm=Date.now();commit()}else pagarOrdem(e,false)};
 }
 function ocDoDia(d){const o=ocs().find(o=>ocData(o)===d);if(o)return{oc:o.id,ocn:o.nome};const x=S.enc.find(e=>!e.rascunho&&e.data===d&&e.oc);return x?{oc:x.oc,ocn:x.ocn||ocNome(x.oc)}:{}}
 function draft(){let e=S.enc.find(x=>x.rascunho);if(!e){e={id:uid(),cliente:'',data:hoje(),desc:'',estado:'Pendente',itens:[],valor:0,rascunho:true};S.enc.push(e);save()}
