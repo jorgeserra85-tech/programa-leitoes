@@ -2127,7 +2127,11 @@ function tl(rows,sec){
   const lt=rows.filter(r=>/^leit/.test(norm(r.sec)));
   const secs=[...new Set(lt.map(r=>r.sec))];
   if(sec!==secs[secs.length-1])return[];
-  return[{l:'Total leitões',q:String(Math.max(0,Math.ceil(leitTot(lt)-1e-9)))}];
+  // total por partes: leitões inteiros/meios + kg + doses (ex.: "5 + 1 kg", "1/2 + 1/2 dose")
+  const fr=v=>{v=Math.round(v*100)/100;const w=Math.floor(v+1e-9),r=Math.round((v-w)*100)/100,f=r===0.5?'1/2':r===0.25?'1/4':r===0.75?'3/4':'';return f&&!w?f:qf(v)}; // só meio/quarto = 1/2, 1/4; com inteiros = 3,5
+  let n=0,kg=0,ds=0;lt.forEach(r=>{if(r.un==='kg')kg+=r.eq;else if(r.un==='dose')ds+=r.eq;else if(/direito|inteiro|cortado/.test(norm(r.nome)))n+=r.eq});
+  const p=[];if(n>0)p.push(fr(n));if(kg>0)p.push(qf(Math.round(kg*100)/100)+' kg');if(ds>0)p.push(fr(ds)+' dose'+(ds>1?'s':''));
+  return[{l:'Total leitões',q:p.length?p.join(' + '):'0'}];
 }
 function mapaBlocks(dia,hi,hf,sep){
   const a=mapaQ(dia,hi,hf);
@@ -2176,7 +2180,7 @@ function pdfMapaLargo(blocks,tit,nEnc,kind){
       if(i.t==='s'){doc.setFillColor(228);doc.rect(M,y-lh*0.2,cw,lh*1.1,'F');F(1,z-0.5);doc.text(i.x.toUpperCase(),M+2,y+lh*0.62);y+=lh*1.2}
       else if(i.t==='t'){doc.setFillColor(185);doc.rect(M,y,cw,lh*1.2,'F');doc.setTextColor(0);F(1,z+0.5);doc.text(i.x.toUpperCase(),M+2,y+lh*0.85);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'});y+=lh*1.4}
       else if(i.t==='e'){F(0,z);doc.text(i.x,M+2,y+lh*0.8);y+=lh}
-      else{F(0,z);doc.text(i.x,M+2,y+lh*0.85);ulD(doc,i.x,M+2,y+lh*0.85);F(1,z);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'});doc.setLineDashPattern([0.6,0.8],0);doc.setLineWidth(0.15);doc.line(M,y+lh*1.08,M+cw,y+lh*1.08);doc.setLineDashPattern([],0);y+=lh*1.15}});
+      else{F(0,z);doc.text(i.x,M+2,y+lh*0.85);ulD(doc,i.x,M+2,y+lh*0.85);const qp=String(i.q).split(' = ');if(qp.length===2){F(0,z);doc.text(qp[0],M+cw*0.62,y+lh*0.85,{align:'center'});F(1,z);doc.text(qp[1],M+cw-2,y+lh*0.85,{align:'right'})}else{F(1,z);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'})}doc.setLineDashPattern([0.6,0.8],0);doc.setLineWidth(0.15);doc.line(M,y+lh*1.08,M+cw,y+lh*1.08);doc.setLineDashPattern([],0);y+=lh*1.15}});
     y+=2});
   const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);F(0,8);doc.text('Página '+k+'/'+n,W-M,PH-5,{align:'right'})}
   return doc;
