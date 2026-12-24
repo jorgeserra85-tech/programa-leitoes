@@ -2091,23 +2091,29 @@ function mapaExtras(L){
   if(cn.kg)push(sec1,'cx kg',qf(cn.kg),cx.kg.size);
   fora.forEach((q,k)=>push(sec1,'Fora das caixas: '+k,qf(q),1));
   sem.forEach(([e,kg])=>push(sec1,'Sem regra de caixa: '+(e.num?'Nº '+e.num+' ':'')+(e.cliente||'Sem nome'),qf(kg)+' kg',1));
-  // ---- acompanhamentos
-  const tot={salada:0,bat:0,batg:0,parolo:0,branco:0},ns={salada:new Set(),bat:new Set(),batg:new Set(),parolo:new Set(),branco:new Set()};
-  const add=(k,v,e)=>{tot[k]+=v;ns[k].add(e.id)};
-  const dec=D=>{let l=0,p=0;while(D>2+1e-9){l++;D-=2}if(D>1+1e-9)l++;else if(D>1e-9)p++;return[p,l]};
+  // ---- acompanhamentos (regra de 24/12/2026, contas feitas encomenda a encomenda)
+  // batatas pedidas: cada 1,5 doses = 1 grande; sobra > 1 = mais 1 grande; sobra até 1 = 1 pequena
+  // doses de leitão: 1 dose = batata pequena + salada pequena; 1,5 ou 2 doses = batata grande + salada grande
+  // vitela, lombo, cabrito: 1 dose = arroz parolo pequeno; 1,5 ou 2 = grande
+  // filetes de pescada, rojões: 1 dose = arroz branco pequeno; 1,5 ou 2 = grande
+  // (mais de 2 doses: cada 2 doses = 1 grande e o resto segue a mesma regra)
+  const K=[['batP','Batatas pequena'],['batG','Batatas grande'],['salP','Salada pequena'],['salG','Salada grande'],['parP','Arroz parolo pequeno'],['parG','Arroz parolo grande'],['brP','Arroz branco pequeno'],['brG','Arroz branco grande']];
+  const tot={},ns={};K.forEach(([k])=>{tot[k]=0;ns[k]=new Set()});
+  const add=(k,v,e)=>{if(v>0){tot[k]+=v;ns[k].add(e.id)}};
+  const dec=D=>{let g=0,p=0;while(D>2+1e-9){g++;D-=2}if(D>1+1e-9)g++;else if(D>1e-9)p++;return[p,g]};
   L.forEach(e=>{
-    let b=0,g1=0,g2=0,g3=0;
-    (e.itens||[]).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=nN(i);
+    let b=0,dl=0,dp=0,db=0;
+    (e.itens||[]).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=norm(base(i));
       if(/batata/.test(n))b+=d;
-      if((itLeit(i)&&i.un==='dose')||/espetada/.test(n))g1+=d;
-      else if(/vitela assada|lombo|cabrito/.test(n))g2+=d;
-      else if(/rojo|filete|picanha|bifinho/.test(n))g3+=d});
-    if(b>0){let g=Math.floor(b/1.5+1e-9),r=b-1.5*g;if(r>1+1e-9)g++;else if(r>1e-9)add('bat',1,e);if(g)add('batg',g,e)}
-    {const[p,l]=dec(g1);if(p){add('salada',0.5*p,e);add('bat',p,e)}if(l){add('salada',l,e);add('batg',l,e)}}
-    {const[p,l]=dec(g2);if(p)add('parolo',0.5*p,e);if(l)add('parolo',l,e)}
-    {const[p,l]=dec(g3);if(p)add('branco',0.5*p,e);if(l)add('branco',l,e)}
+      else if(itLeit(i)&&i.un==='dose')dl+=d;
+      else if(/^vitela( assada)?$/.test(n)||/^lombo/.test(n)||/cabrito/.test(n))dp+=d;
+      else if(/filetes? (de )?pescada/.test(n)||/rojo/.test(n))db+=d});
+    if(b>0){let g=Math.floor(b/1.5+1e-9),r=b-1.5*g;if(r>1+1e-9)g++;else if(r>1e-9)add('batP',1,e);add('batG',g,e)}
+    {const[p,g]=dec(dl);add('batP',p,e);add('salP',p,e);add('batG',g,e);add('salG',g,e)}
+    {const[p,g]=dec(dp);add('parP',p,e);add('parG',g,e)}
+    {const[p,g]=dec(db);add('brP',p,e);add('brG',g,e)}
   });
-  [['salada','Salada'],['bat','Batatas'],['batg','Batatas grande'],['parolo','Arroz parolo'],['branco','Arroz branco']].forEach(([k,nome])=>{if(tot[k])push(sec2,nome,qf(tot[k]),ns[k].size)});
+  K.forEach(([k,nome])=>{if(tot[k])push(sec2,nome,qf(tot[k]),ns[k].size)});
   return out;
 }
 const leitTot=R=>R.reduce((a,r)=>a+(r.un==='kg'?r.eq/4:r.un==='dose'?r.eq/5:(/direito|inteiro|cortado/.test(norm(r.nome))?r.eq:0)),0);
