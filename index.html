@@ -2114,7 +2114,7 @@ function mapaExtras(L){
       else if(/filetes? (de )?pescada/.test(n)||/rojo/.test(n))db+=d});
     if(b>0){let g=2*Math.floor(b/3+1e-9),r=b-1.5*g;if(r>2+1e-9)g+=2;else if(r>1e-9)add('batP',Math.ceil(r-1e-9),e);add('batG',g,e)}
     {const[p,g]=dec(dl);add('batP',p,e);add('salP',p,e);add('batG',g,e);add('salG',g,e)}
-    {const[p,g]=dec(ds);add('salP',p,e);add('salG',g,e)}
+    if(ds>0){const g=Math.floor(ds+1e-9),r=ds-g;add('salG',g,e);if(r>1e-9)add('salP',1,e)} // salada pedida: 1/2 dose = 1 pequena; cada dose inteira = 1 grande
     {const[p,g]=dec(dp);add('parP',p,e);add('parG',g,e)}
     {const[p,g]=dec(db);add('brP',p,e);add('brG',g,e)}
   });
@@ -2182,8 +2182,31 @@ function pdfMapaLargo(blocks,tit,nEnc,kind){
       else if(i.t==='e'){F(0,z);doc.text(i.x,M+2,y+lh*0.8);y+=lh}
       else{F(0,z);doc.text(i.x,M+2,y+lh*0.85);ulD(doc,i.x,M+2,y+lh*0.85);const qp=String(i.q).split(' = ');if(qp.length===2){F(0,z);doc.text(qp[0],M+cw*0.62,y+lh*0.85,{align:'center'});F(1,z);doc.text(qp[1],M+cw-2,y+lh*0.85,{align:'right'})}else{F(1,z);doc.text(i.q,M+cw-2,y+lh*0.85,{align:'right'})}doc.setLineDashPattern([0.6,0.8],0);doc.setLineWidth(0.15);doc.line(M,y+lh*1.08,M+cw,y+lh*1.08);doc.setLineDashPattern([],0);y+=lh*1.15}});
     y+=2});
+  regrasPdf(doc,kind,y,M,W,BOT,()=>{doc.addPage();cab();return TOP});
   const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);F(0,8);doc.text('Página '+k+'/'+n,W-M,PH-5,{align:'right'})}
   return doc;
+}
+// regras usadas em cada mapa de produção (impressas no fim da folha A4)
+const REGRAS_MAPA={ // '#' = título; o resto = pontos
+  'MAPA DE QUANTIDADES':['#Como se soma','Todos os artigos das encomendas pendentes do dia (e das horas escolhidas)','1/2 conta 0,5 (ex.: 1 x 1/2 = 0,5)','1/4 conta 0,25','#Total leitões','Soma dos leitões inteiros, direitos e cortados (1/2 = 0,5)','Leitão ao kg aparece à parte (ex.: 5 + 1 kg)','Doses de leitão aparecem à parte (ex.: 1/2 + 1/2 dose)','#Não entram neste mapa','Caixas de leitão e batatas, arroz e saladas (têm mapa próprio)'],
+  'CAIXAS DE LEITÃO':['#Leitão direito','1 leitão direito = 1 cx direito','1/2 leitão direito = 1 cx de meio','#Leitão cortado','1 leitão cortado = 2 cx de meio','1/2 leitão cortado = 1 cx de meio','#Leitão ao kg (por encomenda)','Até 1,5 kg = 1 cx kg','De 2 a 3 kg = 1 cx de meio','Outros pesos = "Sem regra de caixa"','#Sem caixa','Doses de leitão não levam caixa','Outros artigos de leitão (cabeça, etc.) = "Fora das caixas"'],
+  'BATATAS, ARROZ E SALADAS':['#Batatas pedidas','1 dose = 1 batata pequena','2 doses = 2 batatas pequenas','3 doses = 2 batatas grandes','4 doses = 2 batatas grandes + 1 pequena','#Doses de leitão','1/2 ou 1 dose = 1 batata pequena + 1 salada pequena','1,5 ou 2 doses = 1 batata grande + 1 salada grande','#Vitela, lombo, cabrito (e arroz parolo pedido)','1/2 ou 1 dose = 1 arroz parolo pequeno','1,5 ou 2 doses = 1 arroz parolo grande','#Rojões, filetes de pescada (e arroz branco pedido)','1/2 ou 1 dose = 1 arroz branco pequeno','1,5 ou 2 doses = 1 arroz branco grande','#Salada pedida','1/2 dose = 1 salada pequena','1 dose = 1 salada grande','1,5 doses = 1 grande + 1 pequena','#Geral','Contas feitas encomenda a encomenda e depois somadas','Mais de 2 doses: cada 2 doses = 1 grande; o que sobra segue a mesma regra','Leitão ao kg não conta']
+};
+function regrasPdf(doc,kind,y,M,W,BOT,novaPag){
+  const L=REGRAS_MAPA[String(kind||'').replace(/ POR HORA$/,'')];if(!L)return y;
+  const cw=W-2*M,col=(cw-6)/2;
+  // divide em grupos (título + pontos) e reparte por duas colunas
+  const gr=[];L.forEach(t=>{if(t[0]==='#')gr.push({t:t.slice(1),p:[]});else gr[gr.length-1].p.push(t)});
+  doc.setFontSize(9);const hG=g=>5+g.p.reduce((a,t)=>a+doc.splitTextToSize(t,col-7).length*4,0)+2;
+  const tot=gr.reduce((a,g)=>a+hG(g),0);let c1=[],c2=[],h1=0;gr.forEach(g=>{if(h1+hG(g)/2<=tot/2+0.1||!c1.length){c1.push(g);h1+=hG(g)}else c2.push(g)});
+  const h2=c2.reduce((a,g)=>a+hG(g),0),h=9+Math.max(h1,h2)+2;
+  y+=6;if(y+h>BOT)y=novaPag();
+  doc.setLineWidth(0.3);doc.setDrawColor(120);doc.rect(M,y,cw,h);doc.setDrawColor(0);
+  doc.setFillColor(235);doc.rect(M,y,cw,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(40);doc.text('REGRAS USADAS NESTE MAPA',M+3,y+4.8);
+  const des=(gs,x)=>{let yy=y+12;gs.forEach(g=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(g.t,x,yy);yy+=4.5;doc.setFont('helvetica','normal');
+    g.p.forEach(t=>{doc.circle?doc.circle(x+1.6,yy-1.1,0.55,'F'):doc.text('-',x+0.8,yy);doc.splitTextToSize(t,col-7).forEach(l=>{doc.text(l,x+4,yy);yy+=4})});yy+=2})};
+  doc.setFillColor(40);des(c1,M+3);des(c2,M+3+col+6);
+  doc.setTextColor(0);return y+h;
 }
 function pdfMapa(blocks,tit,nEnc,kind){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
@@ -2207,6 +2230,7 @@ function pdfMapa(blocks,tit,nEnc,kind){
       doc.setLineDashPattern([1,1],0);doc.setLineWidth(0.2);doc.line(M,y+7,W-M,y+7);doc.setLineDashPattern([],0);y+=13;
       if(ix===rows.length-1||rows[ix+1].sec!==r.sec)tl(rows,r.sec).forEach(t=>{if(y>280){doc.addPage();y=22}doc.setFillColor(0);doc.rect(M,y-7,W-2*M,11,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(t.l.toUpperCase(),M+3,y);doc.text(t.q,W-M-3,y,{align:'right'});doc.setTextColor(0);y+=15})});
   });
+  regrasPdf(doc,kind,y-6,15,210,287,()=>{doc.addPage();return 22});
   return doc;
 }
 const secNome=s=>s==='Acompanhamentos (arroz, batatas, saladas)'?'Acompanhamentos de doses':s; // nome mostrado nos mapas para a parte calculada
