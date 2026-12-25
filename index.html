@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.2',VERSAO_DATA='25/12/2026';
+const VERSAO='8.4',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1189,7 +1189,9 @@ function descDlg(){
 const base=i=>String(i.nome).replace(/ \(1\/[24]\)$/,'');
 const frac=i=>i.tipo==='1/2'||i.tipo==='1/4'?i.tipo:'';
 const fv=t=>t==='1/2'?0.5:t==='1/4'?0.25:1;
-const nm=i=>base(i)+(i.nota?' ('+i.nota+')':'');
+const cTx=i=>i&&i.corte==='meio'?'cortado ao meio':i&&i.corte==='4'?'cortado em 4':''; // corte do leitão direito
+const bc=i=>base(i)+(cTx(i)?' - '+cTx(i):'');
+const nm=i=>bc(i)+(i.nota?' ('+i.nota+')':'');
 const qtxt=i=>i.un==='kg'?qf(i.qtd)+(/(^|[^a-z])kg([^a-z]|$)/i.test(String(i.nome||''))?'':' kg'):(frac(i)?(i.qtd===1?frac(i):qf(i.qtd)+' x '+frac(i)):qf(i.qtd));
 const pr=i=>(Math.round(i.qtd*i.preco*100)/100).toFixed(2).replace('.',',');
 const eurP=n=>(Math.round((+n||0)*100)/100).toFixed(2).replace('.',',')+' EUR';
@@ -1211,7 +1213,7 @@ function ticketPdf(e,preco){
     doc.setFont('helvetica','bold');doc.setFontSize(14);const qw=Math.max(8,...it.map(i=>doc.getTextWidth(qtxt(i))))+3;
     it.forEach(i=>{
       doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(qtxt(i),M,y);
-      doc.setFontSize(12);doc.splitTextToSize(base(i),W-2*M-qw).forEach(l=>{doc.text(l,M+qw,y);y+=5.2});
+      doc.setFontSize(12);doc.splitTextToSize(bc(i),W-2*M-qw).forEach(l=>{doc.text(l,M+qw,y);y+=5.2});
       if(preco){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(eurP(i.qtd*i.preco),W-M,y-0.5,{align:'right'});y+=3.5}
       y+=1.5});
     dash();
@@ -1236,7 +1238,7 @@ function escpos(e,preco,cols){
   bold(0);const n=e.ocn||ocNome(e.oc);L((n?n+' - ':'')+fmtD(e.data));
   if(e.desc){al(0);wrap('Nota: '+e.desc,cols).forEach(L);al(1)}
   dash();al(0);
-  (e.itens||[]).forEach(i=>{bold(1);size(0x01);wrap(qtxt(i)+' '+ascii(base(i)),cols).forEach(L);size(0);bold(0);if(preco)row('',eurP(i.qtd*i.preco))});
+  (e.itens||[]).forEach(i=>{bold(1);size(0x01);wrap(qtxt(i)+' '+ascii(bc(i)),cols).forEach(L);size(0);bold(0);if(preco)row('',eurP(i.qtd*i.preco))});
   dash();
   if(preco){if(e.desconto>0){row('Subtotal',eurP(sub(e)));row('Desconto','- '+eurP(Math.min(e.desconto,sub(e))))}bold(1);row('TOTAL',eurP(tot(e)));bold(0)}
   al(1);const d=new Date();L('Impresso '+d.toLocaleDateString('pt-PT')+' '+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}));
@@ -2146,8 +2148,8 @@ function mapaQ(dia,hi,hf,hora){
 function rowsQ(L,get){
   const m=new Map();get=get||(e=>e.itens||[]);
   L.forEach(e=>get(e).forEach(i=>{
-    const t=i.tipo||'1',k=(i.aid||base(i))+'|'+t+'|'+i.un;let r=m.get(k);
-    if(!r){const ix=S.art.findIndex(a=>a.id===i.aid),g=ix<0?'Outros':S.art[ix].grupo;r={nome:(t!=='1'?t+' ':'')+base(i),un:i.un,t,ord:ix<0?999:ix,sec:i.ocas?'Ocasionais':(i.un==='kg'?g+' ao kg':g),qtd:0,es:new Set()};m.set(k,r)}
+    const t=i.tipo||'1',k=(i.aid||base(i))+'|'+t+'|'+i.un+'|'+(i.corte||'');let r=m.get(k);
+    if(!r){const ix=S.art.findIndex(a=>a.id===i.aid),g=ix<0?'Outros':S.art[ix].grupo;r={nome:(t!=='1'?t+' ':'')+bc(i),un:i.un,t,ord:ix<0?999:ix,sec:i.ocas?'Ocasionais':(i.un==='kg'?g+' ao kg':g),qtd:0,es:new Set()};m.set(k,r)}
     r.qtd+=i.qtd;r.es.add(e.id)}));
   const so={};[...m.values()].forEach(r=>{so[r.sec]=Math.min(so[r.sec]===undefined?1e9:so[r.sec],r.ord)});
   const rows=[...m.values()].sort((a,b)=>so[a.sec]-so[b.sec]||a.sec.localeCompare(b.sec)||a.ord-b.ord||a.t.localeCompare(b.t)||a.nome.localeCompare(b.nome,'pt')).map(r=>({nome:r.nome,sec:r.sec,un:r.un,eq:r.qtd*fv(r.t),q:r.un==='kg'?qf(r.qtd)+' kg':(r.t!=='1'?qf(r.qtd)+' x '+r.t+' = '+qf(r.qtd*fv(r.t)):qf(r.qtd)),n:r.es.size}));
@@ -2162,7 +2164,7 @@ function mapaExtras(L){
       if(i.un==='kg'){kg+=i.qtd;return}
       if(i.un==='dose')return;                               // doses não calculam
       const meio=i.tipo==='1/2',nome=nN(i);
-      if(/cortado/.test(nome)){cn.meio+=meio?i.qtd:i.qtd*2;cx.meio.add(e.id)}      // 1/2 cortado = 1 cx de meio; 1 cortado = 2 cx de meio
+      if(/cortado/.test(nome)||i.corte){cn.meio+=meio?i.qtd:i.qtd*2;cx.meio.add(e.id)}      // 1/2 cortado = 1 cx de meio; 1 cortado = 2 cx de meio
       else if(/direito|inteiro/.test(nome)){if(meio){cn.meio+=i.qtd;cx.meio.add(e.id)}else{cn.dir+=i.qtd;cx.dir.add(e.id)}} // 1/2 direito = 1 cx de meio; 1 direito = 1 cx direito
       else{const k=base(i);fora.set(k,(fora.get(k)||0)+i.qtd)}                     // outros artigos de leitão (cabeça, etc.)
     });
@@ -2272,7 +2274,7 @@ function pdfMapaLargo(blocks,tit,nEnc,kind){
 // regras usadas em cada mapa de produção (impressas no fim da folha A4)
 const REGRAS_MAPA={ // '#' = título; o resto = pontos
   'MAPA DE QUANTIDADES':['#Como se soma','Todos os artigos das encomendas pendentes do dia (e das horas escolhidas)','1/2 conta 0,5 (ex.: 1 x 1/2 = 0,5)','1/4 conta 0,25','#Total leitões','Soma dos leitões inteiros, direitos e cortados (1/2 = 0,5)','Leitão ao kg aparece à parte (ex.: 5 + 1 kg)','Doses de leitão aparecem à parte (ex.: 1/2 + 1/2 dose)','#Não entram neste mapa','Caixas de leitão e batatas, arroz e saladas (têm mapa próprio)'],
-  'CAIXAS DE LEITÃO':['#Leitão direito','1 leitão direito = 1 cx direito','1/2 leitão direito = 1 cx de meio','#Leitão cortado','1 leitão cortado = 2 cx de meio','1/2 leitão cortado = 1 cx de meio','#Leitão ao kg (por encomenda)','Até 1,5 kg = 1 cx kg','De 2 a 3 kg = 1 cx de meio','Outros pesos = "Sem regra de caixa"','#Sem caixa','Doses de leitão não levam caixa','Outros artigos de leitão (cabeça, etc.) = "Fora das caixas"'],
+  'CAIXAS DE LEITÃO':['#Leitão direito','1 leitão direito = 1 cx direito','1/2 leitão direito = 1 cx de meio','Leitão direito cortado (ao meio ou em 4) conta como leitão cortado','#Leitão cortado','1 leitão cortado = 2 cx de meio','1/2 leitão cortado = 1 cx de meio','#Leitão ao kg (por encomenda)','Até 1,5 kg = 1 cx kg','De 2 a 3 kg = 1 cx de meio','Outros pesos = "Sem regra de caixa"','#Sem caixa','Doses de leitão não levam caixa','Outros artigos de leitão (cabeça, etc.) = "Fora das caixas"'],
   'BATATAS, ARROZ E SALADAS':['#Batatas pedidas','1 dose = 1 batata pequena','2 doses = 2 batatas pequenas','3 doses = 2 batatas grandes','4 doses = 2 batatas grandes + 1 pequena','#Doses de leitão','1/2 ou 1 dose = 1 batata pequena + 1 salada pequena','1,5 ou 2 doses = 1 batata grande + 1 salada grande','#Vitela, lombo, cabrito (e arroz parolo pedido)','1/2 ou 1 dose = 1 arroz parolo pequeno','1,5 ou 2 doses = 1 arroz parolo grande','#Rojões, filetes de pescada (e arroz branco pedido)','1/2 ou 1 dose = 1 arroz branco pequeno','1,5 ou 2 doses = 1 arroz branco grande','#Salada pedida','1/2 dose = 1 salada pequena','1 dose = 1 salada grande','1,5 doses = 1 grande + 1 pequena','#Geral','Contas feitas encomenda a encomenda e depois somadas','Mais de 2 doses: cada 2 doses = 1 grande; o que sobra segue a mesma regra','Leitão ao kg não conta']
 };
 function regrasPdf(doc,kind,y,M,W,BOT,novaPag){
@@ -2383,7 +2385,7 @@ function txtCozinha(l,preco,porHora){
      else{if(t)L(P+t.slice(0,cp));if(sl)L(P+'\x04'+sl+'\x05')}}
     L(P+'-'.repeat(cp));
     const it=e.itens||[];if(!it.length)L(N+'(sem artigos)');
-    it.forEach(i=>{const q=ascii(qtxt(i));wr(DIR(base(i)),Math.max(6,cols-q.length-1)).forEach((x,k)=>L(B+(k?' '.repeat(q.length+1):q+' ')+x));if(i.nota)wr('* '+i.nota,cols-2).forEach(x=>L(N+'  '+x))});
+    it.forEach(i=>{const q=ascii(qtxt(i));wr(DIR(base(i)),Math.max(6,cols-q.length-1)).forEach((x,k)=>L(B+(k?' '.repeat(q.length+1):q+' ')+x));if(cTx(i))L(B+' '.repeat(q.length+1)+'\x04 '+cTx(i).toUpperCase()+' \x05');if(i.nota)wr('* '+i.nota,cols-2).forEach(x=>L(N+'  '+x))});
     if(e.desc){L(N+'');wr('Nota: '+e.desc,cols).forEach(x=>L(N+x))}
     if(preco){L(P+'-'.repeat(cp));const t=ascii(eurP(tot(e)));L(B+'TOTAL'.padEnd(cols-t.length)+t)}
     return out.join('\n');
@@ -2429,7 +2431,7 @@ function imprimirMapaDlg(dia,volta){
   const{bl0,nE,tit}=dadosMapa(dia),mp=MAPAS[mTipo]||MAPAS.q,d=document.getElementById('dlg');
   const bl=bl0.map(b=>({...b,rows:filtMapa(b.rows,mTipo)})).filter(b=>b.rows.length),any=bl.length>0;
   const seg=Object.entries(MAPAS).map(([k,v])=>`<button data-t="${k}" class="${mTipo===k?'on':''}">${v.nome}</button>`).join('');
-  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><div class="seg" style="margin-top:6px"><button data-fx="0" class="${!mFalta?'on':''}">Tudo o que está pendente</button><button data-fx="1" class="${mFalta?'on':''}">🔥 Só o que falta sair (forno e cozinha)</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx" hidden>📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>Imprimir mapa</h2><div class="seg" style="margin-top:10px;flex-wrap:wrap">${seg}</div><div class="seg" style="margin-top:6px"><button data-f="a4" class="${mFmt==='a4'?'on':''}">Folha A4</button><button data-f="tl" class="${mFmt==='tl'?'on':''}">🧾 Talão 80 mm</button></div><div class="seg" style="margin-top:6px"><button data-fx="0" class="${!mFalta?'on':''}">Tudo o que está pendente</button><button data-fx="1" class="${mFalta?'on':''}">🔥 Só o que falta sair (forno e cozinha)</button></div><p class="sub">Encomendas pendentes${tit?' ('+esc(tit)+')':''}: ${nE} encomenda${nE===1?'':'s'}.</p><div style="max-height:34vh;overflow:auto">`+(any?bl.map(b=>(b.tit?`<div style="margin:14px 0 0;padding:6px 10px;background:var(--pine);color:var(--on);border-radius:8px;font-weight:700">${esc(b.tit)} · ${b.L.length} encomenda${b.L.length===1?'':'s'}</div>`:'')+mapaHtml(b.rows)).join(''):'<div class="empty">Não há dados neste mapa para as encomendas pendentes.</div>')+`</div>${mTipo==='cx'?'<p class="sub" style="margin-top:10px">Regras: 1 leitão direito = 1 cx direito · 1/2 direito = 1 cx de meio · direito cortado (ao meio ou em 4) conta como cortado · 1/2 cortado = 1 cx de meio · 1 cortado = 2 cx de meio · encomenda até 1,5 kg = 1 cx kg · de 2 a 3 kg = 1 cx de meio · doses não contam.</p>':''}<p class="sub" id="pm"></p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Voltar</button>${any?'<button id="tx" hidden>📋 Texto</button><button id="go">💾 Guardar PDF</button><button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   if(!d.open)d.showModal();
   d.querySelector('#cx').onclick=()=>volta();
   d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{mTipo=b.dataset.t;imprimirMapaDlg(dia,volta)});
@@ -2497,8 +2499,8 @@ const qf=n=>String(Math.round(n*100)/100).replace('.',',');
 function faltam(L,F){
   const m=new Map();
   L.forEach(e=>(e.itens||[]).forEach(i=>{if(!!itLeit(i)!==F||i.ok)return;
-    const t=i.tipo||'1',k=(i.aid||base(i))+'|'+t+'|'+i.un;let r=m.get(k);
-    if(!r){const ix=S.art.findIndex(a=>a.id===i.aid);r={nome:(t!=='1'?t+' ':'')+base(i),un:i.un,t,ord:ix<0?999:ix,qtd:0};m.set(k,r)}r.qtd+=i.qtd}));
+    const t=i.tipo||'1',k=(i.aid||base(i))+'|'+t+'|'+i.un+'|'+(i.corte||'');let r=m.get(k);
+    if(!r){const ix=S.art.findIndex(a=>a.id===i.aid);r={nome:(t!=='1'?t+' ':'')+bc(i),un:i.un,t,ord:ix<0?999:ix,qtd:0};m.set(k,r)}r.qtd+=i.qtd}));
   const rows=[...m.values()].sort((a,b)=>a.ord-b.ord||a.t.localeCompare(b.t)||a.nome.localeCompare(b.nome,'pt')).map(r=>({nome:r.nome,un:r.un,eq:r.qtd*fv(r.t),q:r.un==='kg'?qf(r.qtd)+' kg':(r.t!=='1'?qf(r.qtd)+' x '+r.t+' = '+qf(r.qtd*fv(r.t)):qf(r.qtd))}));
   if(F&&rows.length)rows.push({tot:1,nome:'Total leitões',q:String(Math.max(0,Math.ceil(leitTot(rows)-1e-9)))});
   return rows;
@@ -2624,7 +2626,7 @@ function vMesa(){
   const bsc=`<section class="card sec bsc" id="sec2h"><h3><span class="n">2</span>Artigos</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="cats" role="tablist">${cats.map(([k,t])=>`<button type="button" data-cat="${esc(k)}" class="${aCat===k?'on':''}">${esc(t)}</button>`).join('')}</div></section>`;
   const sec2=`<section class="card sec arts" id="sec2">`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g&&!a.off).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
   // 3. Resumo e pagamento
-  const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><button type="button" class="pmB${i.pOrig!=null?' on':''}" data-a="precoItem" data-i="${i.id}" title="Mudar o preço desta linha">${i.pOrig!=null?'✏️ ':''}${esc(i.un)} × ${i.preco?un(i.preco.toFixed(2)):'0'} €${i.pOrig!=null?` <small>(normal ${un(Number(i.pOrig).toFixed(2))})</small>`:''}</button><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
+  const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}${cTx(i)?` <span style="color:var(--red)">✂️ ${cTx(i)}</span>`:''}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><button type="button" class="pmB${i.pOrig!=null?' on':''}" data-a="precoItem" data-i="${i.id}" title="Mudar o preço desta linha">${i.pOrig!=null?'✏️ ':''}${esc(i.un)} × ${i.preco?un(i.preco.toFixed(2)):'0'} €${i.pOrig!=null?` <small>(normal ${un(Number(i.pOrig).toFixed(2))})</small>`:''}</button><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
   const sv=sinalV(e);
   let pay='';
   if(e.estado==='Paga')pay=`<div class="pst ok">✔ Encomenda paga</div>`;
@@ -2952,7 +2954,7 @@ function etqDlg(i){
   d.querySelector('#bt').onclick=async()=>{const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF.';return}const ok=await imprimirDoc(doc);m.textContent=ok?'A abrir a impressão… Se nada abrir, use Guardar PDF.':'Não foi possível imprimir aqui. Use Guardar PDF.'};
 }
 function leave(){const e=S.enc.find(x=>x.id===open);if(e&&!e.rascunho&&!(e.cliente||'').trim()){if(!(e.itens||[]).length)S.enc=S.enc.filter(x=>x!==e);else e.cliente='Sem nome'}open=null;save()}
-function addQ(a,q,merge,t,nota,pm){t=t||'1';nota=(nota||'').trim();const e=S.enc.find(x=>x.id===open);e.itens=e.itens||[];const pn=t==='1/2'?(a.preco2||0):t==='1/4'?(a.preco4||0):a.preco,pr=pm>0?Math.round(pm*100)/100:pn,man=pm>0&&pr!==pn;const x=merge&&e.itens.find(y=>y.aid===a.id&&(y.tipo||'1')===t&&(y.nota||'')===nota&&y.preco===pr);if(x)x.qtd=Math.round((x.qtd+q)*100)/100;else e.itens.push({id:uid(),aid:a.id,tipo:t,nome:a.nome+(t!=='1'?' ('+t+')':''),un:a.un,qtd:q,preco:pr,...(man?{pOrig:pn}:{}),...(nota?{nota}:{})});commit()}
+function addQ(a,q,merge,t,nota,pm,corte){t=t||'1';corte=corte||'';nota=(nota||'').trim();const e=S.enc.find(x=>x.id===open);e.itens=e.itens||[];const pn=t==='1/2'?(a.preco2||0):t==='1/4'?(a.preco4||0):a.preco,pr=pm>0?Math.round(pm*100)/100:pn,man=pm>0&&pr!==pn;const x=merge&&e.itens.find(y=>y.aid===a.id&&(y.tipo||'1')===t&&(y.nota||'')===nota&&(y.corte||'')===corte&&y.preco===pr);if(x)x.qtd=Math.round((x.qtd+q)*100)/100;else e.itens.push({id:uid(),aid:a.id,tipo:t,nome:a.nome+(t!=='1'?' ('+t+')':''),un:a.un,qtd:q,preco:pr,...(man?{pOrig:pn}:{}),...(nota?{nota}:{}),...(corte?{corte}:{})});commit()}
 // preço manual de uma linha da encomenda (o artigo não muda; vazio = volta ao preço normal)
 function precoItemDlg(e,it){
   const d=document.getElementById('dlg'),norm0=it.pOrig!=null?it.pOrig:it.preco;
@@ -2966,17 +2968,19 @@ function precoItemDlg(e,it){
     const v=Math.round(num(t)*100)/100;if(!(v>=0)){inp.focus();return}
     if(it.pOrig==null&&v!==it.preco)it.pOrig=it.preco;it.preco=v;if(it.pOrig!=null&&it.pOrig===v)delete it.pOrig;d.close();commit()};
 }
+const ctSt=on=>on?'background:var(--pine);color:#fff;border:2px solid var(--pine);font-weight:800':'background:#fff;color:var(--ink,#222);border:2px solid var(--line);font-weight:600';
 function escolha(a){
   const d=document.getElementById('dlg'),op=[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0);
   if(!op.length)op.push(['1',0]);
-  let qn=1;
+  let qn=1,ct='';const temC=/direito/.test(norm(a.nome))&&a.un!=='kg'&&a.un!=='dose';
   d.classList.add('peq');
-  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div><details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
+  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div>${temC?`<p class="sub" style="margin:10px 0 4px">Corte</p><div id="ctS" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['','Inteiro'],['meio','✂️ Cortado ao meio'],['4','✂️ Cortado em 4']].map(([k,t])=>`<button type="button" data-ct="${k}" aria-pressed="${k===''}" style="min-height:48px;${ctSt(k==='')}">${t}</button>`).join('')}</div>`:''}<details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
   const pinta=()=>{d.querySelector('#qv').textContent=qn;d.querySelectorAll('[data-qn]').forEach(b=>b.classList.toggle('on',+b.dataset.qn===qn));
     const pm=num(d.querySelector('#pm').value);
     d.querySelectorAll('[data-t]').forEach(b=>{const p=+b.dataset.p;b.innerHTML=`<b>${qn>1?qn+' × ':''}${b.dataset.t}</b><small>${pm>0&&pm!==p?`<s style="opacity:.6">${p?eur(qn*p):''}</s> ${eur(qn*pm)}`:p?eur(qn*p):'sem preço'}</small>`})};
   d.showModal();const f=d.querySelector('[data-t]');if(f)f.focus();
   d.querySelector('#cx').onclick=()=>d.close();
+  d.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{ct=b.dataset.ct;d.querySelectorAll('[data-ct]').forEach(x=>{const on=x===b;x.style.cssText='min-height:48px;'+ctSt(on);x.setAttribute('aria-pressed',on)})});
   d.querySelector('#qm').onclick=()=>{qn=Math.max(1,qn-1);pinta()};
   d.querySelector('#qp').onclick=()=>{qn=Math.min(999,qn+1);pinta()};
   d.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{qn=+b.dataset.qn;pinta()});
@@ -2985,8 +2989,8 @@ function escolha(a){
   d.querySelector('#pmD').addEventListener('toggle',ev=>{if(ev.target.open)d.querySelector('#pm').focus()});
   d.querySelector('#pm').addEventListener('input',pinta);
   d.querySelector('#pm').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();ok()}});
-  d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b.dataset.t,n,pmV())});
-  const ok=()=>{const b=d.querySelector('[data-t]');const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b?b.dataset.t:'1',n,pmV())};
+  d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b.dataset.t,n,pmV(),ct)});
+  const ok=()=>{const b=d.querySelector('[data-t]');const n=d.querySelector('#en').value;d.close();addQ(a,qn,true,b?b.dataset.t:'1',n,pmV(),ct)};
   d.querySelector('#cok').onclick=ok;
   d.querySelector('#en').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();ok()}});
 }
