@@ -1660,10 +1660,12 @@ function trocoDlg(t){
 }
 function pagarDlg(cfg){
   const d=document.getElementById('dlg');
-  let met='dinheiro',val='',linhas=[],troco=0;
+  let met='dinheiro',val='',linhas=[],troco=0,modo='pag',dTipo='eur';
+  const DS=cfg.desc;
   const mets=cfg.deb?['dinheiro','mb','mbway','divida']:['dinheiro','mb','mbway'];
   const falta=()=>r2(cfg.devido-linhas.reduce((a,l)=>a+l.v,0));
   const upd=()=>{const f=falta(),t=val?num(val):0,pd=d.querySelector('#pd'),tr=d.querySelector('#tr');
+    if(modo==='desc'){const v=dCalc();if(pd)pd.textContent=val?(dTipo==='pct'?val+' %':val+' €'):(dTipo==='pct'?'Escreva a percentagem':'Escreva o valor');if(tr)tr.textContent=val?'Desconto '+eur(v)+' · fica a pagar '+eur(r2(DS.sub()-v)):'';return}
     if(pd)pd.textContent=val?val+' €':'Exato · '+eur(f);
     if(tr)tr.textContent=met==='dinheiro'?(val&&t>f?'Troco: '+eur(r2(t-f)):(val&&t>0&&t<f?'Falta '+eur(r2(f-t))+' (resto noutro método)':'')):''};
   const fim=()=>{d.close();cfg.fim(linhas,troco);if(troco>0)setTimeout(()=>trocoDlg(troco),0)};
@@ -1673,23 +1675,38 @@ function pagarDlg(cfg){
     else{v=val?Math.min(num(val),f):f;if(v<=0)return}
     linhas.push({m:met,v:r2(v),...(met==='dinheiro'?{dado:r2(dado)}:{})});troco=r2(troco+tr);val='';
     if(falta()<=0.004||cfg.parcial)fim();else draw()};
+  const dCalc=()=>{const sb=DS.sub(),t=val?num(val):0;return r2(Math.min(sb,dTipo==='pct'?sb*Math.min(t,100)/100:t))};
+  const aplicarD=v=>{cfg.devido=DS.set(v);modo='pag';val='';draw()};
   const press=k=>{
-    if(k==='✓')return conf();
+    if(k==='✓')return modo==='desc'?(val?aplicarD(dCalc()):0):conf();
     if(k==='⌫')val=val.slice(0,-1);
     else if(k===','){if(!val.includes(','))val=(val||'0')+','}
     else if(/^\d$/.test(k)){if(val.includes(',')&&val.split(',')[1].length>=2)return;if(val.replace(',','').length<8)val+=k}
     upd()};
   const draw=()=>{
     const f=falta();
+    if(modo==='desc')return drawD();
     const teclas=['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-k="${k}" aria-label="${k==='⌫'?'Apagar':k}">${k}</button>`).join('');
-    d.innerHTML=`<h2 style="font-size:19px">${esc(cfg.tit)}</h2><div class="pgi"><span>Total <b>${eur(cfg.devido)}</b></span><span>Falta <b style="color:var(--${f>0.004?'red':'ok'})">${eur(f)}</b></span></div>${linhas.map((l,i)=>`<div class="it" style="padding:4px 0"><div class="grow">${metIc(l.m)} <b>${MET[l.m][1]}</b>${l.m==='dinheiro'&&l.dado>l.v?` <span class="sub">entregue ${eur(l.dado)}</span>`:''}</div><b>${eur(l.v)}</b><button class="sq ghost" data-r="${i}" aria-label="Remover" style="min-height:32px;width:32px">✕</button></div>`).join('')}<div class="pgm">${mets.map(m=>`<button type="button" data-m="${m}" class="${met===m?'on':''}">${metIc(m)}<span>${MET[m][1]}</span></button>`).join('')}</div><div class="pind" id="pd" style="font-size:24px;letter-spacing:0;min-height:44px;padding:6px;margin:8px 0 2px"></div><div class="ptr" id="tr" style="font-size:19px;min-height:24px"></div><div class="kp3">${teclas}</div><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="cx">Cancelar</button><button type="button" class="pri" id="ok">✓ Confirmar</button></div>`;
+    d.innerHTML=`<h2 style="font-size:19px">${esc(cfg.tit)}</h2><div class="pgi"><span>Total <b>${eur(cfg.devido)}</b>${DS&&DS.get()>0?` <span class="sub">(desc. −${eur(Math.min(DS.get(),DS.sub()))})</span>`:''}</span>${DS?`<button type="button" class="mini" id="dsc" style="min-height:34px">🏷️ ${DS.get()>0?'Alterar desconto':'Desconto'}</button>`:''}<span>Falta <b style="color:var(--${f>0.004?'red':'ok'})">${eur(f)}</b></span></div>${linhas.map((l,i)=>`<div class="it" style="padding:4px 0"><div class="grow">${metIc(l.m)} <b>${MET[l.m][1]}</b>${l.m==='dinheiro'&&l.dado>l.v?` <span class="sub">entregue ${eur(l.dado)}</span>`:''}</div><b>${eur(l.v)}</b><button class="sq ghost" data-r="${i}" aria-label="Remover" style="min-height:32px;width:32px">✕</button></div>`).join('')}<div class="pgm">${mets.map(m=>`<button type="button" data-m="${m}" class="${met===m?'on':''}">${metIc(m)}<span>${MET[m][1]}</span></button>`).join('')}</div><div class="pind" id="pd" style="font-size:24px;letter-spacing:0;min-height:44px;padding:6px;margin:8px 0 2px"></div><div class="ptr" id="tr" style="font-size:19px;min-height:24px"></div><div class="kp3">${teclas}</div><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="cx">Cancelar</button><button type="button" class="pri" id="ok">✓ Confirmar</button></div>`;
     if(!d.open)d.showModal();
     if(d.classList)d.classList.add('cmp');
     d.querySelector('#cx').onclick=()=>d.close();
     d.querySelector('#ok').onclick=conf;
+    const dsc=d.querySelector('#dsc');if(dsc)dsc.onclick=()=>{modo='desc';val='';draw()};
     d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{met=b.dataset.m;val='';draw()});
     d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
     d.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{linhas.splice(+b.dataset.r,1);troco=0;draw()});
+    KPH=press;upd()};
+  const drawD=()=>{
+    const sb=DS.sub(),ja=DS.get();
+    const teclas=['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button type="button" data-k="${k}" aria-label="${k==='⌫'?'Apagar':k}">${k}</button>`).join('');
+    d.innerHTML=`<h2 style="font-size:19px">🏷️ Desconto · ${esc(cfg.tit.replace(/^\S+ (Pagamento antecipado|Pagar) · /,''))}</h2><div class="pgi"><span>Total sem desconto <b>${eur(sb)}</b></span>${ja>0?`<span>Desconto atual <b style="color:var(--red)">−${eur(Math.min(ja,sb))}</b></span>`:''}</div><div class="pgm" style="grid-template-columns:1fr 1fr"><button type="button" data-dt="eur" class="${dTipo==='eur'?'on':''}"><span style="font-size:20px">€</span><span>Valor</span></button><button type="button" data-dt="pct" class="${dTipo==='pct'?'on':''}"><span style="font-size:20px">%</span><span>Percentagem</span></button></div><div class="pind" id="pd" style="font-size:24px;letter-spacing:0;min-height:44px;padding:6px;margin:8px 0 2px"></div><div class="ptr" id="tr" style="font-size:19px;min-height:24px"></div><div class="kp3">${teclas}</div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="ghost" id="cx">Voltar</button>${ja>0?'<button type="button" class="danger" id="rm">Remover desconto</button>':''}<button type="button" class="pri" id="ok">✓ Aplicar desconto</button></div>`;
+    if(!d.open)d.showModal();
+    d.querySelector('#cx').onclick=()=>{modo='pag';val='';draw()};
+    const rm=d.querySelector('#rm');if(rm)rm.onclick=()=>aplicarD(0);
+    d.querySelector('#ok').onclick=()=>{if(!val)return;aplicarD(dCalc())};
+    d.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{dTipo=b.dataset.dt;val='';drawD()});
+    d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k));
     KPH=press;upd()};
   draw();
 }
@@ -1708,7 +1725,7 @@ function sinalDlg(e){
 }
 function pagarOrdem(e,ant){
   const sn=(e.pagamentos||[]).filter(p=>p.s),sv=sinalV(e);
-  pagarDlg({tit:(ant?'💶 Pagamento antecipado':'💶 Pagar')+' · '+(e.cliente||'Sem nome'),sub:dataTxt(e)+(sv>0?' · sinal já pago '+eur(sv):''),devido:porPagar(e),deb:!ant,fim:(L,tr)=>{
+  pagarDlg({tit:(ant?'💶 Pagamento antecipado':'💶 Pagar')+' · '+(e.cliente||'Sem nome'),sub:dataTxt(e)+(sv>0?' · sinal já pago '+eur(sv):''),devido:porPagar(e),deb:!ant,desc:{sub:()=>sub(e),get:()=>e.desconto||0,set:v=>{if(v>0)e.desconto=v;else delete e.desconto;commit();return porPagar(e)}},fim:(L,tr)=>{
     const t=Date.now(),dv=r2(L.filter(l=>l.m==='divida').reduce((a,l)=>a+l.v,0));
     e.pagamentos=sn.concat(L.filter(l=>l.m!=='divida').map(l=>({...l,t})));
     if(!e.pagamentos.length)delete e.pagamentos;
