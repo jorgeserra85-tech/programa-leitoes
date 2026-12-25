@@ -1573,7 +1573,7 @@ const MET={dinheiro:['💶','Dinheiro'],mb:['','MB'],mbway:['','MB Way'],divida:
 const metIc=m=>LOGO[m]?`<img class="lg" src="${LOGO[m]}" alt="${MET[m][1]}">`:MET[m][0];
 const r2=n=>Math.round(n*100)/100;
 const saldoOrd=e=>r2((e.divida||0)-(e.dividaPag||[]).reduce((a,p)=>a+p.v,0));
-function contasMap(){const m=new Map();S.enc.filter(e=>!e.rascunho&&e.divida>0).forEach(e=>{const rem=saldoOrd(e);if(rem<=0.004)return;const k=norm(e.cliente);if(!m.has(k))m.set(k,{k,nome:e.cliente,ords:[],saldo:0});const c=m.get(k);c.ords.push(e);c.saldo=r2(c.saldo+rem)});return m}
+function contasMap(dia){const m=new Map();S.enc.filter(e=>!e.rascunho&&e.divida>0&&(!dia||e.data===dia)).forEach(e=>{const rem=saldoOrd(e);if(rem<=0.004)return;const k=norm(e.cliente);if(!m.has(k))m.set(k,{k,nome:e.cliente,ords:[],saldo:0});const c=m.get(k);c.ords.push(e);c.saldo=r2(c.saldo+rem)});return m}
 let FECH=(()=>{try{return JSON.parse(localStorage.getItem('cda_fech')||'{}')||{}}catch(e){return{}}})();
 const fechIgn=()=>{try{return JSON.parse(localStorage.getItem('cda_fign')||'[]')}catch(e){return[]}};
 function fechGuardar(){try{localStorage.setItem('cda_fech',JSON.stringify(FECH))}catch(e){}try{if(DB)DB.doc('cfg/fechos').set({d:JSON.stringify(FECH)})}catch(e){}}
@@ -2061,10 +2061,12 @@ function imprimirConta(k,btn){
   imprimirTalao(doc).then(async ok=>{if(btn)btn.disabled=false;if(ok)return;
     try{const dl=window.claude&&await claude.use('downloads');if(dl){await dl.save({filename:'conta-'+(norm(c.nome).replace(/[^a-z0-9]+/g,'-')||'cliente')+'.pdf',data:doc.output('blob')});msg('A conta foi guardada em PDF. Abra o ficheiro para imprimir.')}}catch(e){msg('Não foi possível imprimir.')}});
 }
+let cTodos=false;
 function contasDlg(){
-  const d=document.getElementById('dlg'),m=[...contasMap().values()].sort((a,b)=>b.saldo-a.saldo),tot2=r2(m.reduce((a,c)=>a+c.saldo,0));
-  d.innerHTML=`<h2>💳 Contas correntes</h2>${VERV()?`<div class="st"><span>Total em dívida</span><b style="color:var(--red)">${eur(tot2)}</b></div>`:'<p class="sub">Toque num cliente para ver a conta.</p>'}`+(m.length?m.map(c=>`<div class="it" data-c="${esc(c.k)}" style="cursor:pointer"><div class="grow"><b>${esc(c.nome)}</b><span class="sub">${c.ords.length} encomenda${c.ords.length===1?'':'s'}</span></div><b style="color:var(--red)">${eur(c.saldo)}</b><button class="sq" data-pc="${esc(c.k)}" aria-label="Imprimir a conta de ${esc(c.nome)}" title="Imprimir conta (80 mm)" style="margin-left:6px">🧾</button></div>`).join(''):'<div class="empty">Ninguém tem dívidas. 🎉</div>')+`<div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
+  const dT=S.diaTrab&&!cTodos?S.diaTrab:'',d=document.getElementById('dlg'),m=[...contasMap(dT).values()].sort((a,b)=>b.saldo-a.saldo),tot2=r2(m.reduce((a,c)=>a+c.saldo,0));
+  d.innerHTML=`<h2>💳 Contas correntes</h2>${S.diaTrab?`<div class="seg" style="margin:8px 0"><button type="button" data-ct="0" class="${!cTodos?'on':''}">Só ${esc(diaLbl2(S.diaTrab))}</button><button type="button" data-ct="1" class="${cTodos?'on':''}">Todos os dias</button></div>`:''}${VERV()?`<div class="st"><span>Total em dívida</span><b style="color:var(--red)">${eur(tot2)}</b></div>`:'<p class="sub">Toque num cliente para ver a conta.</p>'}`+(m.length?m.map(c=>`<div class="it" data-c="${esc(c.k)}" style="cursor:pointer"><div class="grow"><b>${esc(c.nome)}</b><span class="sub">${c.ords.length} encomenda${c.ords.length===1?'':'s'}</span></div><b style="color:var(--red)">${eur(c.saldo)}</b><button class="sq" data-pc="${esc(c.k)}" aria-label="Imprimir a conta de ${esc(c.nome)}" title="Imprimir conta (80 mm)" style="margin-left:6px">🧾</button></div>`).join(''):'<div class="empty">'+(dT?'Ninguém ficou a dever neste dia.':'Ninguém tem dívidas. 🎉')+'</div>')+`<div class="row"><button class="ghost" id="cx">Fechar</button></div>`;
   if(!d.open)d.showModal();
+  d.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{cTodos=b.dataset.ct==='1';contasDlg()});
   d.querySelector('#cx').onclick=()=>d.close();
   d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>contaDlg(b.dataset.c));
   d.querySelectorAll('[data-pc]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();imprimirConta(b.dataset.pc,b)});
@@ -2537,7 +2539,7 @@ const ulD=(doc,t,x,y)=>{const k=String(t).toLowerCase().indexOf('direito');if(k<
 const base2=i=>nm(i);
 function vEnc(){
   const ENC=S.enc.filter(e=>!e.rascunho);
-  if(S.diaTrab&&fdDef!==S.diaTrab&&(!ADMIN||!fdTouched)){fd=S.diaTrab;fdDef=S.diaTrab}
+  if(S.diaTrab&&fdDef!==S.diaTrab){fd=S.diaTrab;fdDef=S.diaTrab;fdTouched=false}
   const ds=[...new Set([...ENC.map(e=>e.data).filter(Boolean),...(S.diaTrab?[S.diaTrab]:[])])].sort();
   if(fd&&!ds.includes(fd))fd='';
   const ED=ENC.filter(e=>!fd||e.data===fd);
@@ -2547,7 +2549,7 @@ function vEnc(){
   const dayT=fd||S.diaTrab,ab=ENC.filter(e=>(!dayT||e.data===dayT)&&e.estado!=='Paga'),rec=ab.filter(e=>!e.pagoAnt).reduce((a,e)=>a+porPagar(e),0);
   const l=listaEnc();
   const sg=(arr,fn,cur)=>arr.map(([k,t])=>`<button data-a="${fn}" data-i="${k}" class="${cur===k?'on':''}">${t}</button>`).join('');
-  const dps=dupNums(),cm=contasMap(),nDev=cm.size,vDev=r2([...cm.values()].reduce((a,c)=>a+c.saldo,0));
+  const dps=dupNums(),cm=contasMap(dayT),nDev=cm.size,vDev=r2([...cm.values()].reduce((a,c)=>a+c.saldo,0));
   const cA=ED.filter(e=>e.estado!=='Paga').length,cP=ED.length-cA,nf=(fh?1:0)+(fl?1:0)+(ord!=='hora'?1:0);
   const stc=(l2,v,c)=>`<div class="stc ${c||''}"><small>${l2}</small><b>${v}</b></div>`;
   let h=`<div class="stats-strip">${DONO()?`<button class="stc stb" data-a="diaTrab" aria-label="Mudar o dia de trabalho"><small>📅 Dia de trabalho ▾</small><b>${dayT?esc(diaLbl2(dayT)):'Definir'}</b></button>`:''}${ADMIN&&VERV()?stc('A receber',eur(rec)):stc('Em aberto',ab.length)}${DONO()&&vDev>0?`<button class="stc warnc" data-a="contas"><small>📒 Dívidas</small><b>${VERV()?eur(vDev):nDev+' cliente'+(nDev>1?'s':'')}</b></button>`:''}${DB?'<button class="stc sairc" data-a="sairModo" aria-label="Sair para o ecrã dos modos"><small>🚪 Sair</small><b>Modos</b></button>':''}</div>`;
@@ -2648,13 +2650,13 @@ const fatorQ=i=>i.un==='kg'?1:(i.tipo==='1/2'?0.5:i.tipo==='1/4'?0.25:1);
 function vPainel(){
   const A=S.enc.filter(e=>!e.rascunho),d=S.diaTrab,L=A.filter(e=>e.data===d);
   const val=r2(L.reduce((a,e)=>a+tot(e),0)),rec=r2(L.reduce((a,e)=>a+(e.pagamentos||[]).concat(e.dividaPag||[]).reduce((s2,p)=>s2+p.v,0),0));
-  const por=r2(L.filter(e=>e.estado!=='Paga'&&!e.pagoAnt).reduce((a,e)=>a+porPagar(e),0)),div=r2(A.reduce((a,e)=>a+Math.max(0,e.divida>0?saldoOrd(e):0),0));
+  const por=r2(L.filter(e=>e.estado!=='Paga'&&!e.pagoAnt).reduce((a,e)=>a+porPagar(e),0)),div=r2(L.reduce((a,e)=>a+Math.max(0,e.divida>0?saldoOrd(e):0),0));
   const nl=r2(L.reduce((a,e)=>a+(e.itens||[]).filter(i=>itLeit(i)&&i.un!=='kg').reduce((s2,i)=>s2+i.qtd*fatorQ(i),0),0));
   const k=(t,v,c)=>`<div class="kpi${c?' '+c:''}"><small>${t}</small><b>${v}</b></div>`;
   const b=(a,ic,t,s2,i)=>`<button class="ptile" data-a="${a}"${i?` data-i="${i}"`:''}><span class="pti">${ic}</span><b>${t}</b><small>${s2}</small></button>`;
   const pf=porFechar(),fban=pf.length?`<div class="fban"><span>🔒 ${pf.length===1?esc(diaLbl2(pf[0]))+' ainda não foi fechado.':pf.length+' dias com encomendas por fechar.'}</span><button type="button" class="pri" data-a="fechoDlg">Fechar agora</button><button type="button" class="ghost" data-a="fechIgn">Ignorar</button></div>`:'';
   return `<div class="painel">${fban}<div class="pos-top"><h2>🗂️ Back office</h2><button class="ghost" data-a="diaTrab">📅 ${d?esc(diaLbl2(d)):'Definir dia'}</button></div>
-  <div class="kpis">${k('Encomendas do dia',L.length)}${k('Valor do dia',eur(val))}${k('Recebido',eur(rec),'good')}${k('Por receber',eur(por),'warn')}${k('Leitões do dia',qf(nl))}${k('Dívidas em aberto',eur(div),div>0?'bad':'')}</div>
+  <div class="kpis">${k('Encomendas do dia',L.length)}${k('Valor do dia',eur(val))}${k('Recebido',eur(rec),'good')}${k('Por receber',eur(por),'warn')}${k('Leitões do dia',qf(nl))}${k('Dívidas do dia',eur(div),div>0?'bad':'')}</div>
   <h3 class="ph">Artigos e preços</h3><div class="ptiles">${b('tab','🏷️','Artigos e preços','Alterar preços, grupos e ordem','art')}${b('novoArt','＋','Novo artigo','Criar um produto novo')}</div>
   <h3 class="ph">Listas e impressão</h3><div class="ptiles">${b('listaImp','🖨️','Listas completas','Imprimir / PDF de todas as encomendas')}${b('impDlg','🖨️','Impressoras','Caixa ou cozinha, para cada talão')}${b('limDlg','⏱️','Limite por hora','Máximo de leitões e encomendas')}${b('mapa','📊','Mapa de produção','Quantidades por hora')}${b('numMenu','🔢','Numerar encomendas','Atribuir números do dia')}</div>
   <h3 class="ph">Análises e dinheiro</h3><div class="ptiles">${b('tab','📈','Análises','Comparar com o ano anterior','ana')}${b('fechoDlg','🔒','Fecho do dia',(()=>{const n=porFechar().length;return n?n+' dia'+(n===1?'':'s')+' por fechar':'Contagem da caixa e resumo'})())}${b('caixa','💰','Caixa do dia','Dinheiro, MB, MB Way')}${b('contas','💳','Contas e dívidas','Clientes que devem')}${b('hist','📜','Histórico','Quem alterou o quê')}</div>
