@@ -2587,7 +2587,7 @@ function pkDlg(t,html){const d=document.getElementById('dlg');if(d.open)d.close(
 function pkFecha(){const d=document.getElementById('dlg');if(d.open&&d.classList.contains('pkd'))d.close();d.classList.remove('pkd')}
 function clientes(){
   const m=new Map();
-  S.enc.filter(e=>!e.rascunho&&(e.cliente||'').trim()&&e.cliente!=='Sem nome').sort((a,b)=>(b.data||'').localeCompare(a.data||'')).forEach(e=>{const d=String(e.tel||'').replace(/\D/g,''),k=norm(e.cliente)+'|'+d;if(!m.has(k))m.set(k,{nome:e.cliente.trim(),tel:e.tel||'',d,n:0});m.get(k).n++});
+  S.enc.filter(e=>!e.rascunho&&(e.cliente||'').trim()&&e.cliente!=='Sem nome'&&!(e.data&&diaFechado(e.data))).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).forEach(e=>{const d=String(e.tel||'').replace(/\D/g,''),k=norm(e.cliente)+'|'+d;if(!m.has(k))m.set(k,{nome:e.cliente.trim(),tel:e.tel||'',d,n:0});m.get(k).n++});
   return[...m.values()];
 }
 function sugPinta(campo,v){
