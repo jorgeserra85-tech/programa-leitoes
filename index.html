@@ -1588,22 +1588,68 @@ function fechCalc(dia){
   const naoLev=L.filter(e=>e.estado==='Pendente'),dev=r2(L.reduce((a,e)=>a+(e.divida>0?saldoOrd(e):0),0)),por=r2(L.filter(e=>e.estado!=='Paga'&&!e.pagoAnt).reduce((a,e)=>a+porPagar(e),0));
   const leit=r2(L.reduce((a,e)=>a+(typeof leitEnc==='function'?leitEnc(e):0),0));
   const art=new Map();L.forEach(e=>(e.itens||[]).forEach(i=>{const k=(i.aid||'')+'|'+nm(i),r=art.get(k)||{n:nm(i),un:i.un,q:0};r.q+=i.qtd*fatorQ(i);art.set(k,r)}));
-  return{L,n:L.length,nPag:L.filter(e=>e.estado==='Paga').length,nEnt:L.filter(e=>e.estado==='Entregue').length,naoLev,rec,totRec:r2(rec.dinheiro+rec.mb+rec.mbway),semM,sinais,fat,dev,por,leit,art:[...art.values()].sort((a,b)=>a.n.localeCompare(b.n,'pt'))};
+  const dL=L.filter(e=>e.desconto>0&&sub(e)>0).map(e=>({e,v:r2(Math.min(e.desconto,sub(e)))})),desc=r2(dL.reduce((a,x)=>a+x.v,0));
+  const vend=L.filter(e=>(e.pagamentos||[]).length||(e.dividaPag||[]).length||e.divida>0||e.estado==='Paga').map(e=>{const m={dinheiro:0,mb:0,mbway:0};(e.pagamentos||[]).concat(e.dividaPag||[]).forEach(p=>{if(m[p.m]!==undefined)m[p.m]=r2(m[p.m]+p.v)});return{e,m,dv:saldoOrd(e)>0?saldoOrd(e):0,t:tot(e)}}).sort((a,b)=>(a.e.num||9999)-(b.e.num||9999));
+  const nM={dinheiro:0,mb:0,mbway:0};vend.forEach(x=>Object.keys(nM).forEach(k=>{if(x.m[k]>0)nM[k]++}));
+  const artV=new Map();L.forEach(e=>(e.itens||[]).forEach(i=>{const k=(i.aid||base(i))+'|'+(i.tipo||'1')+'|'+i.un,r=artV.get(k)||{n:(i.tipo&&i.tipo!=='1'?i.tipo+' ':'')+base(i),un:i.un,q:0,v:0};r.q+=i.qtd;r.v=r2(r.v+i.qtd*i.preco);artV.set(k,r)}));
+  const aDever=r2(L.reduce((a,e)=>a+(e.divida||0),0)),trocos=r2(L.reduce((a,e)=>a+(e.troco||0),0));
+  return{dL,desc,bruto:r2(L.reduce((a,e)=>a+sub(e),0)),vend,nM,aDever,trocos,artV:[...artV.values()].sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n,'pt')),L,n:L.length,nPag:L.filter(e=>e.estado==='Paga').length,nEnt:L.filter(e=>e.estado==='Entregue').length,naoLev,rec,totRec:r2(rec.dinheiro+rec.mb+rec.mbway),semM,sinais,fat,dev,por,leit,art:[...art.values()].sort((a,b)=>a.n.localeCompare(b.n,'pt'))};
 }
 function txtFecho(dia,f,c){
   const C=TXTCOLS(),P='\x02',B='\x01',A=t=>ascii(String(t)),o=[],L=t=>o.push(P+t),n2=v=>(Math.round((v||0)*100)/100).toFixed(2).replace('.',','),lr=(a,b)=>{a=A(a);b=A(b);return a.slice(0,C-b.length-1).padEnd(C-b.length)+b},ctr=t=>{t=A(t);return ' '.repeat(Math.max(0,Math.floor((C-t.length)/2)))+t},pts='.'.repeat(C);
   L(ctr('FECHO DO DIA'));L(ctr(diaLbl2(dia)));L(pts);
   L(lr('Encomendas',String(c.n)));L(lr('  Pagas',String(c.nPag)));L(lr('  Entregues (por pagar)',String(c.nEnt)));L(lr('  Nao levantadas',String(c.naoLev.length)));
   L(lr('Leitoes',qf(Math.round(c.leit*10)/10)));L(pts);
-  L(lr('Faturado',n2(c.fat)));L(lr('Dinheiro',n2(c.rec.dinheiro)));L(lr('MB',n2(c.rec.mb)));L(lr('MB Way',n2(c.rec.mbway)));
+  if(c.desc>0){L(lr('Vendas sem desconto',n2(c.bruto)));L(lr('Descontos',' -'+n2(c.desc)))}
+  L(lr('Faturado',n2(c.fat)));L(pts);L(lr('Dinheiro ('+c.nM.dinheiro+')',n2(c.rec.dinheiro)));L(lr('Multibanco ('+c.nM.mb+')',n2(c.rec.mb)));L(lr('MB Way ('+c.nM.mbway+')',n2(c.rec.mbway)));
   {const h=Math.floor(C/2),v=n2(c.totRec);o.push(B+'RECEBIDO'.padEnd(Math.max(9,h-v.length))+v)}
-  L(lr('Sinais (incluidos)',n2(c.sinais)));L(lr('Por receber',n2(c.por)));L(lr('Em divida',n2(c.dev)));if(c.semM>0)L(lr('Pagas sem metodo',n2(c.semM)));
+  L(lr('Sinais (incluidos)',n2(c.sinais)));L(lr('Por receber',n2(c.por)));L(lr('Em divida',n2(c.dev)));if(c.semM>0)L(lr('Pagas sem metodo',n2(c.semM)));if(c.trocos>0)L(lr('Troco dado',n2(c.trocos)));
   if(f&&f.contado!=null){L(pts);L(ctr('CONTAGEM DA CAIXA'));L(lr('Fundo de caixa',n2(f.fundo)));L(lr('Dinheiro recebido',n2(c.rec.dinheiro)));L(lr('Esperado na gaveta',n2(f.esperado)));L(lr('Contado',n2(f.contado)));
     const df=r2(f.contado-f.esperado);o.push(B+(df===0?'CAIXA CERTA':(df>0?'SOBRA ':'FALTA ')+n2(Math.abs(df))))}
+  const ab={dinheiro:'Din',mb:'MB',mbway:'MBW'};
+  if(c.dL.length){L(pts);L('DESCONTOS:');c.dL.forEach(x=>L(lr(((x.e.num?x.e.num+' ':'')+(x.e.cliente||'Sem nome')),'-'+n2(x.v))));L(lr('Total descontos','-'+n2(c.desc)))}
+  if(c.vend.length){L(pts);L('VENDAS RECEBIDAS:');c.vend.forEach(x=>{const ms=Object.keys(ab).filter(k=>x.m[k]>0).map(k=>ab[k]+' '+n2(x.m[k]));if(x.dv>0)ms.push('Dev '+n2(x.dv));if(!ms.length)ms.push(n2(x.t));L(A(((x.e.num?x.e.num+' ':'')+(x.e.cliente||'Sem nome'))).slice(0,C));L(lr('   '+(x.e.desconto>0?'(c/ desc.)':''),ms.join(' ')))})}
+  if(c.artV.length){L(pts);L('ARTIGOS VENDIDOS:');c.artV.forEach(r=>{const q=r.un==='kg'?qf(Math.round(r.q*100)/100)+'kg':qf(r.q);L(lr(q+' '+r.n,n2(r.v)))})}
   if(c.naoLev.length){L(pts);L('NAO LEVANTADAS:');c.naoLev.forEach(e=>{L(A(((e.num?e.num+' ':'')+(e.cliente||'Sem nome')).slice(0,C)));if(e.tel)L('   '+A(e.tel))})}
   if(f&&f.nota){L(pts);L('Nota: '+A(f.nota).slice(0,C-6))}
   L(pts);if(f&&f.t)L(A('Fechado '+new Date(f.t).toLocaleString('pt-PT').slice(0,17)+(f.por?' ('+f.por+')':'')));
   return o.join('\n');
+}
+function pdfFecho(dia,f,c){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const doc=new J({unit:'mm',format:'a4'}),M=14,W=210,PH=297,F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)},e2=v=>eurP(v);let y=16;
+  const np=h=>{if(y+h>PH-12){doc.addPage();y=16}};
+  const LR=(a,b,z,bo,x0,x1)=>{np(z*0.5);F(bo,z);doc.text(String(a),x0||M,y);doc.text(String(b),x1||W-M,y,{align:'right'});y+=z*0.47};
+  const tit=t=>{np(14);y+=3;doc.setFillColor(225);doc.rect(M,y-4.6,W-2*M,7,'F');F(1,11);doc.text(t,M+2,y);y+=6.5};
+  const lin=()=>{doc.setDrawColor(170);doc.setLineWidth(0.2);doc.line(M,y-2.6,W-M,y-2.6)};
+  F(1,18);doc.text('FECHO DO DIA',M,y);F(0,11);doc.text('Cozinha do Ave',W-M,y,{align:'right'});y+=7;F(1,13);doc.text(diaLbl2(dia),M,y);
+  F(0,9);doc.text((f&&f.t?'Fechado '+new Date(f.t).toLocaleString('pt-PT').slice(0,17)+(f.por?' ('+f.por+')':''):'Impresso '+new Date().toLocaleString('pt-PT').slice(0,17)),W-M,y,{align:'right'});y+=5;
+  const cw=(W-2*M-8)/2,x2=M+cw+8,y0=y;
+  // coluna 1: dinheiro
+  tit('Vendas e recebimentos');const yA=y;
+  if(c.desc>0){LR('Vendas sem desconto',e2(c.bruto),10,0,M,M+cw);LR('Descontos ('+c.dL.length+')','- '+e2(c.desc),10,0,M,M+cw)}
+  LR('Faturado',e2(c.fat),10,1,M,M+cw);y+=1.5;
+  LR('Dinheiro ('+c.nM.dinheiro+')',e2(c.rec.dinheiro),10,0,M,M+cw);LR('Multibanco ('+c.nM.mb+')',e2(c.rec.mb),10,0,M,M+cw);LR('MB Way ('+c.nM.mbway+')',e2(c.rec.mbway),10,0,M,M+cw);
+  y+=1;LR('TOTAL RECEBIDO',e2(c.totRec),12,1,M,M+cw);y+=1;
+  LR('Sinais (incluidos)',e2(c.sinais),9,0,M,M+cw);LR('Por receber',e2(c.por),9,0,M,M+cw);LR('Em divida',e2(c.dev),9,0,M,M+cw);if(c.trocos>0)LR('Troco dado',e2(c.trocos),9,0,M,M+cw);if(c.semM>0)LR('Pagas sem metodo',e2(c.semM),9,0,M,M+cw);
+  const yE=y;y=yA;
+  // coluna 2: encomendas + caixa
+  F(1,11);
+  LR('Encomendas',String(c.n),10,1,x2,W-M);LR('Pagas',String(c.nPag),10,0,x2,W-M);LR('Entregues por pagar',String(c.nEnt),10,0,x2,W-M);LR('Nao levantadas',String(c.naoLev.length),10,0,x2,W-M);LR('Leitoes',qf(Math.round(c.leit*10)/10),10,0,x2,W-M);
+  if(f&&f.contado!=null){y+=2;F(1,10);doc.text('Contagem da caixa',x2,y);y+=5;LR('Fundo de caixa',e2(f.fundo),9,0,x2,W-M);LR('Dinheiro recebido',e2(c.rec.dinheiro),9,0,x2,W-M);LR('Esperado na gaveta',e2(f.esperado),9,0,x2,W-M);LR('Contado',e2(f.contado),9,0,x2,W-M);const df=r2(f.contado-f.esperado);LR(df===0?'CAIXA CERTA':(df>0?'SOBRA':'FALTA'),df===0?'':e2(Math.abs(df)),11,1,x2,W-M)}
+  y=Math.max(y,yE)+2;
+  const ab={dinheiro:'Dinheiro',mb:'MB',mbway:'MB Way'};
+  if(c.vend.length){tit('Vendas recebidas ('+c.vend.length+')');
+    F(1,8.5);doc.text('N.',M,y);doc.text('Cliente',M+10,y);doc.text('Total',M+92,y,{align:'right'});const cx=[M+113,M+136,M+159,W-M];['Dinheiro','MB','MB Way','A dever'].forEach((t,i)=>doc.text(t,cx[i],y,{align:'right'}));y+=4.5;
+    c.vend.forEach(x=>{np(5);lin();F(0,9);doc.text(String(x.e.num||''),M,y);doc.text(String(x.e.cliente||'Sem nome').slice(0,34)+(x.e.desconto>0?'  (desc. -'+eurP(Math.min(x.e.desconto,sub(x.e))).replace(' EUR','')+')':''),M+10,y);doc.text(eurP(x.t).replace(' EUR',''),M+92,y,{align:'right'});
+      [x.m.dinheiro,x.m.mb,x.m.mbway,x.dv].forEach((v,i)=>{if(v>0)doc.text(eurP(v).replace(' EUR',''),cx[i],y,{align:'right'})});y+=4.6});
+    np(6);lin();F(1,9);doc.text('Totais',M+10,y);doc.text(eurP(r2(c.vend.reduce((a,x)=>a+x.t,0))).replace(' EUR',''),M+92,y,{align:'right'});[c.rec.dinheiro,c.rec.mb,c.rec.mbway,r2(c.vend.reduce((a,x)=>a+x.dv,0))].forEach((v,i)=>doc.text(eurP(v).replace(' EUR',''),cx[i],y,{align:'right'}));y+=5}
+  if(c.dL.length){tit('Descontos ('+c.dL.length+')');c.dL.forEach(x=>LR((x.e.num?x.e.num+'  ':'')+(x.e.cliente||'Sem nome')+'   (de '+eurP(sub(x.e))+')','- '+e2(x.v),9.5,0));LR('Total descontos','- '+e2(c.desc),10,1)}
+  if(c.artV.length){tit('Artigos vendidos');const h=Math.ceil(c.artV.length/2),yy=y;let ym=y;
+    c.artV.forEach((r,ix)=>{const col=ix<h?0:1;if(ix===h){ym=Math.max(ym,y);y=yy}const xa=col?x2:M,xb=col?W-M:M+cw;const q=r.un==='kg'?qf(Math.round(r.q*100)/100)+' kg':qf(r.q);np(5);F(1,9);doc.text(q,xa,y);F(0,9);doc.text(String(r.n).slice(0,30),xa+13,y);doc.text(eurP(r.v).replace(' EUR',''),xb,y,{align:'right'});y+=4.4});y=Math.max(y,ym)}
+  if(c.naoLev.length){tit('Nao levantadas ('+c.naoLev.length+')');c.naoLev.forEach(e=>LR((e.num?e.num+'  ':'')+(e.cliente||'Sem nome')+(e.hora?'  '+e.hora:''),e.tel||'',9.5,0))}
+  if(f&&f.nota){y+=2;F(0,9.5);np(6);doc.text('Nota: '+f.nota,M,y)}
+  return doc;
 }
 function fechoDlg(dia){
   if(!DONO())return;
@@ -1617,11 +1663,11 @@ function fechoDlg(dia){
   d.innerHTML=`<h2>🔒 Fecho do dia</h2><select id="fd" aria-label="Dia">${opt}</select>
   ${fech?`<p class="fok">🔒 Fechado em ${esc(new Date(F.t).toLocaleString('pt-PT').slice(0,17))}${F.por?' · '+esc(F.por):''}</p>`:''}
   <div class="fgrid"><div class="fbox"><h4>Encomendas</h4>${lin('Total',c.n)}${lin('Pagas',c.nPag)}${lin('Entregues por pagar',c.nEnt,c.nEnt?'warn':'')}${lin('Não levantadas',c.naoLev.length,c.naoLev.length?'bad':'')}${lin('Leitões',qf(Math.round(c.leit*10)/10))}</div>
-  <div class="fbox"><h4>Dinheiro</h4>${lin('Faturado',eur(c.fat))}${lin(metIc('dinheiro')+' Dinheiro',eur(c.rec.dinheiro))}${lin(metIc('mb')+' MB',eur(c.rec.mb))}${lin(metIc('mbway')+' MB Way',eur(c.rec.mbway))}${lin('<b>Total recebido</b>',eur(c.totRec),'tot')}${lin('Sinais (já incluídos)',eur(c.sinais))}${lin('Por receber',eur(c.por),c.por>0?'warn':'')}${lin('Em dívida',eur(c.dev),c.dev>0?'bad':'')}</div></div>
+  <div class="fbox"><h4>Dinheiro</h4>${c.desc>0?lin('Vendas sem desconto',eur(c.bruto))+lin('🏷️ Descontos ('+c.dL.length+')','− '+eur(c.desc),'bad'):''}${lin('Faturado',eur(c.fat))}${lin(metIc('dinheiro')+' Dinheiro ('+c.nM.dinheiro+')',eur(c.rec.dinheiro))}${lin(metIc('mb')+' Multibanco ('+c.nM.mb+')',eur(c.rec.mb))}${lin(metIc('mbway')+' MB Way ('+c.nM.mbway+')',eur(c.rec.mbway))}${lin('<b>Total recebido</b>',eur(c.totRec),'tot')}${lin('Sinais (já incluídos)',eur(c.sinais))}${lin('Por receber',eur(c.por),c.por>0?'warn':'')}${lin('Em dívida',eur(c.dev),c.dev>0?'bad':'')}</div></div>
   <div class="fbox fcx"><h4>💶 Contagem da caixa</h4><div class="fin"><label>Fundo de caixa (troco do início)<input id="ff" type="number" inputmode="decimal" step="0.01" min="0" value="${fundo||''}" placeholder="0,00"${fech?' disabled':''}></label><label>Dinheiro contado na gaveta<input id="fc" type="number" inputmode="decimal" step="0.01" min="0" value="${F.contado!=null?F.contado:''}" placeholder="0,00"${fech?' disabled':''}></label></div><div id="fres"></div></div>
   ${c.naoLev.length?`<details class="fbox"><summary><b>Não levantadas (${c.naoLev.length})</b></summary>${c.naoLev.map(e=>`<div class="fl"><span>${e.num?e.num+' · ':''}${esc(e.cliente||'Sem nome')}${e.hora?' · '+e.hora:''}</span><b>${e.tel?`<a href="tel:${esc(e.tel)}">${esc(e.tel)}</a>`:''}</b></div>`).join('')}</details>`:''}
   <label class="fld" style="margin-top:8px">Nota (opcional)<input id="fn" type="text" maxlength="200" value="${esc(F.nota||'')}"${fech?' disabled':''}></label>
-  <div class="row" style="flex-wrap:wrap;margin-top:12px">${fech?`<button type="button" class="ghost" id="fr">↩︎ Reabrir dia</button>`:''}<button type="button" class="ghost" id="fi">🖨️ Imprimir</button>${fech?'':`<button type="button" class="pri" id="fo" style="flex:1;min-height:56px;font-size:18px">🔒 Fechar dia</button>`}<button type="button" class="pri" id="cx" style="${fech?'flex:1;':''}min-height:56px;font-size:18px">Voltar</button></div>`;
+  <div class="row" style="flex-wrap:wrap;margin-top:12px">${fech?`<button type="button" class="ghost" id="fr">↩︎ Reabrir dia</button>`:''}<button type="button" class="ghost" id="fi">🖨️ Imprimir talão</button><button type="button" class="ghost" id="fa">📄 Folha A4</button>${fech?'':`<button type="button" class="pri" id="fo" style="flex:1;min-height:56px;font-size:18px">🔒 Fechar dia</button>`}<button type="button" class="pri" id="cx" style="${fech?'flex:1;':''}min-height:56px;font-size:18px">Voltar</button></div>`;
   if(!d.open)d.showModal();
   const num=id=>{const v=d.querySelector(id).value;return v===''?null:r2(+String(v).replace(',','.'))};
   const res=()=>{const fu=num('#ff')||0,co=num('#fc'),esp=r2(fu+c.rec.dinheiro),el=d.querySelector('#fres');
@@ -1632,6 +1678,7 @@ function fechoDlg(dia){
   d.querySelector('#fd').onchange=ev=>fechoDlg(ev.target.value);
   d.querySelector('#cx').onclick=()=>d.close();
   d.querySelector('#fi').onclick=()=>{const r=res(),f2=fech?F:{fundo:r.fu,contado:r.co,esperado:r.esp,nota:d.querySelector('#fn').value};d.close();imprimirTipo(txtFecho(dia,f2,c),false,'fecho')};
+  d.querySelector('#fa').onclick=async()=>{const r=res(),f2=fech?F:{fundo:r.fu,contado:r.co,esperado:r.esp,nota:d.querySelector('#fn').value},doc=pdfFecho(dia,f2,c);if(!doc){alerta('Não foi possível criar o PDF.');return}d.close();await imprimirDoc(doc)};
   const fo=d.querySelector('#fo');if(fo)fo.onclick=()=>{const r=res();
     const ok=()=>{FECH[dia]={t:Date.now(),por:MN[MODO]||'Back office',fundo:r.fu,contado:r.co,esperado:r.esp,dif:r.co==null?null:r2(r.co-r.esp),nota:d.querySelector('#fn').value.trim(),n:c.n,fat:c.fat,rec:c.rec,totRec:c.totRec,por2:c.por,dev:c.dev,leit:c.leit};
       try{localStorage.setItem('cda_fundo',String(r.fu||0))}catch(e){}fechGuardar();logA('Fechou o dia '+fmtD(dia));save&&save();
