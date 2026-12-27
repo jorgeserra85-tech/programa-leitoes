@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.5',VERSAO_DATA='25/12/2026';
+const VERSAO='8.6',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1520,10 +1520,13 @@ function prontaConf(i){
   d.querySelector('#cs').onclick=()=>{d.close();ACT.pronta(i,true)};
   d.showModal();
 }
-function confirma(msg,fn){
-  const d=document.getElementById('dlg');
+// em alguns Chrome mais antigos, abrir uma janela que já está aberta dá erro e os botões deixam de funcionar
+(()=>{try{const P=HTMLDialogElement.prototype,o=P.showModal;P.showModal=function(){if(this.open)return;return o.call(this)}}catch(e){}})();
+function confirma(msg,fn,nao){
+  const d=document.getElementById('dlg');d.classList.remove('peq');
   d.innerHTML=`<h2>Confirmar</h2><p style="margin:10px 0 0;font-size:17px">${esc(msg)}</p><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="ok">Confirmar</button></div>`;
-  d.showModal();d.querySelector('#cx').onclick=()=>d.close();d.querySelector('#ok').onclick=()=>{d.close();fn()};
+  if(!d.open)d.showModal(); // a janela já pode estar aberta (ex.: Fecho do dia)
+  d.querySelector('#cx').onclick=()=>{d.close();if(nao)nao()};d.querySelector('#ok').onclick=()=>{d.close();fn()};
 }
 const rec=new Set();
 const maxNum=ex=>Math.max(0,...S.enc.filter(x=>!x.rascunho&&x.id!==ex&&x.num).map(x=>x.num));
@@ -1687,12 +1690,12 @@ function fechoDlg(dia){
   d.querySelector('#cx').onclick=()=>d.close();
   d.querySelector('#fi').onclick=()=>{const r=res(),f2=fech?F:{fundo:r.fu,contado:r.co,esperado:r.esp,nota:d.querySelector('#fn').value};d.close();imprimirTipo(txtFecho(dia,f2,c),false,'fecho')};
   d.querySelector('#fa').onclick=async()=>{const r=res(),f2=fech?F:{fundo:r.fu,contado:r.co,esperado:r.esp,nota:d.querySelector('#fn').value},doc=pdfFecho(dia,f2,c);if(!doc){alerta('Não foi possível criar o PDF.');return}d.close();await imprimirDoc(doc)};
-  const fo=d.querySelector('#fo');if(fo)fo.onclick=()=>{const r=res();
-    const ok=()=>{FECH[dia]={t:Date.now(),por:MN[MODO]||'Back office',fundo:r.fu,contado:r.co,esperado:r.esp,dif:r.co==null?null:r2(r.co-r.esp),nota:d.querySelector('#fn').value.trim(),n:c.n,fat:c.fat,rec:c.rec,totRec:c.totRec,por2:c.por,dev:c.dev,leit:c.leit};
+  const fo=d.querySelector('#fo');if(fo)fo.onclick=()=>{const r=res(),nota=d.querySelector('#fn').value.trim();
+    const ok=()=>{FECH[dia]={t:Date.now(),por:MN[MODO]||'Back office',fundo:r.fu,contado:r.co,esperado:r.esp,dif:r.co==null?null:r2(r.co-r.esp),nota,n:c.n,fat:c.fat,rec:c.rec,totRec:c.totRec,por2:c.por,dev:c.dev,leit:c.leit};
       try{localStorage.setItem('cda_fundo',String(r.fu||0))}catch(e){}fechGuardar();logA('Fechou o dia '+fmtD(dia));save&&save();
       const f2=FECH[dia];d.close();imprimirTipo(txtFecho(dia,f2,c),false,'fecho');render();avisoImp('🔒 Dia '+diaLbl2(dia)+' fechado.')};
-    if(r.co==null){confirma('Fechar o dia sem contar a caixa?',ok)}else ok()};
-  const fr=d.querySelector('#fr');if(fr)fr.onclick=()=>confirma('Reabrir o dia '+diaLbl2(dia)+'? O fecho guardado é apagado.',()=>{delete FECH[dia];fechGuardar();logA('Reabriu o dia '+fmtD(dia));fechoDlg(dia)});
+    if(r.co==null){confirma('Fechar o dia sem contar a caixa?',ok,()=>fechoDlg(dia))}else ok()};
+  const fr=d.querySelector('#fr');if(fr)fr.onclick=()=>confirma('Reabrir o dia '+diaLbl2(dia)+'? O fecho guardado é apagado.',()=>{delete FECH[dia];fechGuardar();logA('Reabriu o dia '+fmtD(dia));fechoDlg(dia)},()=>fechoDlg(dia));
 }
 function caixaDlg(dia){
   if(!DONO())return;
