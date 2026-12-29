@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.7',VERSAO_DATA='25/12/2026';
+const VERSAO='8.8',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2192,21 +2192,23 @@ function mapaExtras(L){
   // vitela, lombo, cabrito: 1 dose = arroz parolo pequeno; 1,5 ou 2 = grande
   // filetes de pescada, rojões: 1 dose = arroz branco pequeno; 1,5 ou 2 = grande
   // (mais de 2 doses: cada 2 doses = 1 grande e o resto segue a mesma regra)
-  const K=[['batP','Batatas pequena'],['batG','Batatas grande'],['salP','Salada pequena'],['salG','Salada grande'],['parP','Arroz parolo pequeno'],['parG','Arroz parolo grande'],['brP','Arroz branco pequeno'],['brG','Arroz branco grande']];
+  const K=[['batP','Batatas pequena'],['batG','Batatas grande'],['palP','Batatas palitos pequena'],['palG','Batatas palitos grande'],['salP','Salada pequena'],['salG','Salada grande'],['parP','Arroz parolo pequeno'],['parG','Arroz parolo grande'],['brP','Arroz branco pequeno'],['brG','Arroz branco grande']];
   const tot={},ns={};K.forEach(([k])=>{tot[k]=0;ns[k]=new Set()});
   const add=(k,v,e)=>{if(v>0){tot[k]+=v;ns[k].add(e.id)}};
   const dec=D=>{let g=0,p=0;while(D>2+1e-9){g++;D-=2}if(D>1+1e-9)g++;else if(D>1e-9)p++;return[p,g]};
   L.forEach(e=>{
-    let b=0,dl=0,dp=0,db=0,ds=0;
+    let b=0,bp=0,dl=0,dp=0,db=0,ds=0;
     itensF(e).forEach(i=>{if(i.un==='kg')return;const d=i.qtd*fv(i.tipo||'1'),n=norm(base(i));
-      if(/batata/.test(n))b+=d;                                   // batatas pedidas
+      if(/batata/.test(n)&&i.corte==='palitos')bp+=d;             // batatas palitos pedidas (contam à parte)
+      else if(/batata/.test(n))b+=d;                              // batatas pedidas
       else if(/salada/.test(n))ds+=d;                             // salada pedida
       else if(/arroz parolo/.test(n))dp+=d;                       // arroz parolo pedido junta-se ao das carnes
       else if(/arroz branco/.test(n))db+=d;                       // arroz branco pedido junta-se ao dos filetes/rojões
       else if(itLeit(i)&&i.un==='dose')dl+=d;
       else if(/^vitela( assada)?$/.test(n)||/^lombo/.test(n)||/cabrito/.test(n))dp+=d;
       else if(/filetes? (de )?pescada/.test(n)||/rojo/.test(n))db+=d});
-    if(b>0){let g=2*Math.floor(b/3+1e-9),r=b-1.5*g;if(r>2+1e-9)g+=2;else if(r>1e-9)add('batP',Math.ceil(r-1e-9),e);add('batG',g,e)}
+    const regB=(b,kP,kG)=>{if(b>0){let g=2*Math.floor(b/3+1e-9),r=b-1.5*g;if(r>2+1e-9)g+=2;else if(r>1e-9)add(kP,Math.ceil(r-1e-9),e);add(kG,g,e)}};
+    regB(b,'batP','batG');regB(bp,'palP','palG');
     {const[p,g]=dec(dl);add('batP',p,e);add('salP',p,e);add('batG',g,e);add('salG',g,e)}
     if(ds>0){const g=Math.floor(ds+1e-9),r=ds-g;add('salG',g,e);if(r>1e-9)add('salP',1,e)} // salada pedida: 1/2 dose = 1 pequena; cada dose inteira = 1 grande
     {const[p,g]=dec(dp);add('parP',p,e);add('parG',g,e)}
@@ -2284,7 +2286,7 @@ function pdfMapaLargo(blocks,tit,nEnc,kind){
 const REGRAS_MAPA={ // '#' = título; o resto = pontos
   'MAPA DE QUANTIDADES':['#Como se soma','Todos os artigos das encomendas pendentes do dia (e das horas escolhidas)','1/2 conta 0,5 (ex.: 1 x 1/2 = 0,5)','1/4 conta 0,25','#Total leitões','Soma dos leitões inteiros, direitos e cortados (1/2 = 0,5)','Leitão ao kg aparece à parte (ex.: 5 + 1 kg)','Doses de leitão aparecem à parte (ex.: 1/2 + 1/2 dose)','#Não entram neste mapa','Caixas de leitão e batatas, arroz e saladas (têm mapa próprio)'],
   'CAIXAS DE LEITÃO':['#Leitão direito','1 leitão direito = 1 cx direito','1/2 leitão direito = 1 cx de meio','Leitão direito cortado (ao meio ou em 4) conta como leitão cortado','#Leitão cortado','1 leitão cortado = 2 cx de meio','1/2 leitão cortado = 1 cx de meio','#Leitão ao kg (por encomenda)','Até 1,5 kg = 1 cx kg','De 2 a 3 kg = 1 cx de meio','Outros pesos = "Sem regra de caixa"','#Sem caixa','Doses de leitão não levam caixa','Outros artigos de leitão (cabeça, etc.) = "Fora das caixas"'],
-  'BATATAS, ARROZ E SALADAS':['#Batatas pedidas','1 dose = 1 batata pequena','2 doses = 2 batatas pequenas','3 doses = 2 batatas grandes','4 doses = 2 batatas grandes + 1 pequena','#Doses de leitão','1/2 ou 1 dose = 1 batata pequena + 1 salada pequena','1,5 ou 2 doses = 1 batata grande + 1 salada grande','#Vitela, lombo, cabrito (e arroz parolo pedido)','1/2 ou 1 dose = 1 arroz parolo pequeno','1,5 ou 2 doses = 1 arroz parolo grande','#Rojões, filetes de pescada (e arroz branco pedido)','1/2 ou 1 dose = 1 arroz branco pequeno','1,5 ou 2 doses = 1 arroz branco grande','#Salada pedida','1/2 dose = 1 salada pequena','1 dose = 1 salada grande','1,5 doses = 1 grande + 1 pequena','#Geral','Contas feitas encomenda a encomenda e depois somadas','Mais de 2 doses: cada 2 doses = 1 grande; o que sobra segue a mesma regra','Leitão ao kg não conta']
+  'BATATAS, ARROZ E SALADAS':['#Batatas pedidas','1 dose = 1 batata pequena','2 doses = 2 batatas pequenas','3 doses = 2 batatas grandes','4 doses = 2 batatas grandes + 1 pequena','Batatas palitos: mesma regra, contadas à parte','#Doses de leitão','1/2 ou 1 dose = 1 batata pequena + 1 salada pequena','1,5 ou 2 doses = 1 batata grande + 1 salada grande','#Vitela, lombo, cabrito (e arroz parolo pedido)','1/2 ou 1 dose = 1 arroz parolo pequeno','1,5 ou 2 doses = 1 arroz parolo grande','#Rojões, filetes de pescada (e arroz branco pedido)','1/2 ou 1 dose = 1 arroz branco pequeno','1,5 ou 2 doses = 1 arroz branco grande','#Salada pedida','1/2 dose = 1 salada pequena','1 dose = 1 salada grande','1,5 doses = 1 grande + 1 pequena','#Geral','Contas feitas encomenda a encomenda e depois somadas','Mais de 2 doses: cada 2 doses = 1 grande; o que sobra segue a mesma regra','Leitão ao kg não conta']
 };
 function regrasPdf(doc,kind,y,M,W,BOT,novaPag){
   const L=REGRAS_MAPA[String(kind||'').replace(/ POR HORA$/,'')];if(!L)return y;
