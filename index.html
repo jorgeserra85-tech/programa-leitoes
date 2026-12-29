@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.6',VERSAO_DATA='25/12/2026';
+const VERSAO='8.7',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1189,8 +1189,14 @@ function descDlg(){
 const base=i=>String(i.nome).replace(/ \(1\/[24]\)$/,'');
 const frac=i=>i.tipo==='1/2'||i.tipo==='1/4'?i.tipo:'';
 const fv=t=>t==='1/2'?0.5:t==='1/4'?0.25:1;
-const cTx=i=>i&&i.corte==='meio'?'cortado ao meio':i&&i.corte==='4'?'cortado em 4':''; // corte do leitão direito
-const bc=i=>base(i)+(cTx(i)?' - '+cTx(i):'');
+const cTx=i=>i&&i.corte==='meio'?'cortado ao meio':i&&i.corte==='4'?'cortado em 4':i&&i.corte==='palitos'?'palitos':''; // corte do leitão direito / batatas palitos
+const cIc=i=>i&&i.corte==='palitos'?'🍟':'✂️';
+const bc=i=>base(i)+(i&&i.corte==='palitos'?' palitos':cTx(i)?' - '+cTx(i):'');
+// variantes de um artigo: o leitão direito tem corte; as batatas podem ser palitos (por defeito sai sempre o normal)
+function VARS(nome,un){const n=norm(nome||'');
+  if(/direito/.test(n)&&un!=='kg'&&un!=='dose')return{tit:'Corte',ops:[['','Inteiro'],['meio','✂️ Cortado ao meio'],['4','✂️ Cortado em 4']]};
+  if(/^batata/.test(n))return{tit:'Tipo de batata',ops:[['','Batatas'],['palitos','🍟 Palitos']]};
+  return null}
 const nm=i=>bc(i)+(i.nota?' ('+i.nota+')':'');
 const qtxt=i=>i.un==='kg'?qf(i.qtd)+(/(^|[^a-z])kg([^a-z]|$)/i.test(String(i.nome||''))?'':' kg'):(frac(i)?(i.qtd===1?frac(i):qf(i.qtd)+' x '+frac(i)):qf(i.qtd));
 const pr=i=>(Math.round(i.qtd*i.preco*100)/100).toFixed(2).replace('.',',');
@@ -2167,7 +2173,7 @@ function mapaExtras(L){
       if(i.un==='kg'){kg+=i.qtd;return}
       if(i.un==='dose')return;                               // doses não calculam
       const meio=i.tipo==='1/2',nome=nN(i);
-      if(/cortado/.test(nome)||i.corte){cn.meio+=meio?i.qtd:i.qtd*2;cx.meio.add(e.id)}      // 1/2 cortado = 1 cx de meio; 1 cortado = 2 cx de meio
+      if(/cortado/.test(nome)||i.corte==='meio'||i.corte==='4'){cn.meio+=meio?i.qtd:i.qtd*2;cx.meio.add(e.id)}      // 1/2 cortado = 1 cx de meio; 1 cortado = 2 cx de meio
       else if(/direito|inteiro/.test(nome)){if(meio){cn.meio+=i.qtd;cx.meio.add(e.id)}else{cn.dir+=i.qtd;cx.dir.add(e.id)}} // 1/2 direito = 1 cx de meio; 1 direito = 1 cx direito
       else{const k=base(i);fora.set(k,(fora.get(k)||0)+i.qtd)}                     // outros artigos de leitão (cabeça, etc.)
     });
@@ -2629,7 +2635,7 @@ function vMesa(){
   const bsc=`<section class="card sec bsc" id="sec2h"><h3><span class="n">2</span>Artigos</h3><label class="search"><input id="as" type="search" placeholder="Procurar artigo…" value="${esc(aQ)}" autocomplete="off" enterkeyhint="search" aria-label="Procurar artigo"></label><div class="cats" role="tablist">${cats.map(([k,t])=>`<button type="button" data-cat="${esc(k)}" class="${aCat===k?'on':''}">${esc(t)}</button>`).join('')}</div></section>`;
   const sec2=`<section class="card sec arts" id="sec2">`+(fq.length?`<div class="pg" data-g="__fav"><p class="sub gt">⭐ Mais pedidos</p><div class="tiles">${fq.map(tile).join('')}</div></div>`:'')+gr.map(g=>`<div class="pg" data-g="${esc(g)}"><p class="sub gt">${esc(g)}</p><div class="tiles">${S.art.filter(a=>a.grupo===g&&!a.off).map(tile).join('')}</div></div>`).join('')+`<p class="sub nores" hidden>Nenhum artigo com esse nome. Use “+ Artigo ocasional”.</p><div class="row" style="justify-content:flex-start">${DONO()?'<button type="button" data-a="novoArtEnc">+ Novo artigo</button>':''}<button type="button" data-a="ocasional">+ Artigo ocasional</button></div><label class="fld" style="margin-top:12px">Notas da encomenda<textarea class="ds" rows="2" placeholder="ex.: sem cebola, cortar em doses, levar molho à parte" aria-label="Notas da encomenda">${esc(e.desc||'')}</textarea></label></section>`;
   // 3. Resumo e pagamento
-  const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}${cTx(i)?` <span style="color:var(--red)">✂️ ${cTx(i)}</span>`:''}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><button type="button" class="pmB${i.pOrig!=null?' on':''}" data-a="precoItem" data-i="${i.id}" title="Mudar o preço desta linha">${i.pOrig!=null?'✏️ ':''}${esc(i.un)} × ${i.preco?un(i.preco.toFixed(2)):'0'} €${i.pOrig!=null?` <small>(normal ${un(Number(i.pOrig).toFixed(2))})</small>`:''}</button><button type="button" class="sq" data-a="editItem" data-i="${i.id}" aria-label="Editar artigo" title="Editar (corte, tamanho, anotação, preço)">✏️</button><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
+  const linhas=it.length?it.map(i=>`<div class="ln"><div class="top"><b>${uD(frac(i)?frac(i)+' '+base(i):i.nome)}${cTx(i)?` <span style="color:var(--red)">${cIc(i)} ${cTx(i)}</span>`:''}</b><b>${eur(i.qtd*i.preco)}</b></div>${i.nota?`<div class="sub" style="margin-top:2px">📝 ${esc(i.nota)}</div>`:''}${lim?`<div class="ctl"><b>${qf(i.qtd)}</b><span class="sub">${esc(i.un)} × ${i.preco?un(i.preco):'0'} €</span></div>`:`<div class="ctl"><button type="button" class="sq" data-a="q" data-i="${i.id}|-1" aria-label="Menos">−</button><input class="qi" data-id="${i.id}" inputmode="decimal" value="${qf(i.qtd)}" aria-label="Quantidade"><button type="button" class="sq" data-a="q" data-i="${i.id}|1" aria-label="Mais">+</button><button type="button" class="pmB${i.pOrig!=null?' on':''}" data-a="precoItem" data-i="${i.id}" title="Mudar o preço desta linha">${i.pOrig!=null?'✏️ ':''}${esc(i.un)} × ${i.preco?un(i.preco.toFixed(2)):'0'} €${i.pOrig!=null?` <small>(normal ${un(Number(i.pOrig).toFixed(2))})</small>`:''}</button><button type="button" class="sq" data-a="editItem" data-i="${i.id}" aria-label="Editar artigo" title="Editar (corte, tamanho, anotação, preço)">✏️</button><button type="button" class="sq danger" data-a="delItem" data-i="${i.id}" aria-label="Remover artigo">✕</button></div>`}</div>`).join(''):`<p class="sub vazio">Ainda sem artigos. Toque num artigo para o juntar.</p>`;
   const sv=sinalV(e);
   let pay='';
   if(e.estado==='Paga')pay=`<div class="pst ok">✔ Encomenda paga</div>`;
@@ -2962,14 +2968,14 @@ function addQ(a,q,merge,t,nota,pm,corte){t=t||'1';corte=corte||'';nota=(nota||''
 // editar uma linha do carrinho: corte (leitão direito), tamanho, anotação e preço
 function editItemDlg(e,it){
   const d=document.getElementById('dlg'),a=S.art.find(x=>x.id===it.aid);
-  const temC=/direito/.test(norm(base(it)))&&it.un!=='kg'&&it.un!=='dose';
+  const VV=VARS(base(it),it.un),temC=!!VV;
   const op=a?[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0):[];
   let ct=it.corte||'',tp=it.tipo||'1';
   d.classList.add('peq');
   const bt=(attr,k,t,on)=>`<button type="button" ${attr}="${k}" aria-pressed="${on}" style="min-height:48px;${ctSt(on)}">${t}</button>`;
   d.innerHTML=`<h2>✏️ ${esc(base(it))}</h2><p class="sub">${qf(it.qtd)} ${esc(it.un)} · ${eur(it.qtd*it.preco)}</p>`
    +(op.length>1?`<p class="sub" style="margin:10px 0 4px">Tamanho</p><div style="display:grid;grid-template-columns:repeat(${op.length},1fr);gap:6px">${op.map(o=>bt('data-tp',o[0],`<b>${o[0]}</b><br><small>${eur(o[1])}</small>`,o[0]===tp)).join('')}</div>`:'')
-   +(temC?`<p class="sub" style="margin:10px 0 4px">Corte</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['','Inteiro'],['meio','✂️ Cortado ao meio'],['4','✂️ Cortado em 4']].map(([k,t])=>bt('data-ct',k,t,k===ct)).join('')}</div>`:'')
+   +(temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div style="display:grid;grid-template-columns:repeat(${VV.ops.length},1fr);gap:6px">${VV.ops.map(([k,t])=>bt('data-ct',k,t,k===ct)).join('')}</div>`:'')
    +`<label style="margin-top:10px">📝 Anotação<input id="en" value="${esc(it.nota||'')}" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></label>`
    +`<div class="row" style="flex-wrap:wrap;margin-top:12px"><button type="button" class="ghost" id="cx">Cancelar</button><button type="button" class="ghost" id="pr">💶 Mudar preço</button><button type="button" class="pri" id="ok">✓ Guardar</button></div>`;
   d.showModal();
@@ -3001,9 +3007,9 @@ const ctSt=on=>on?'background:var(--pine);color:#fff;border:2px solid var(--pine
 function escolha(a){
   const d=document.getElementById('dlg'),op=[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0);
   if(!op.length)op.push(['1',0]);
-  let qn=1,ct='';const temC=/direito/.test(norm(a.nome))&&a.un!=='kg'&&a.un!=='dose';
+  let qn=1,ct='';const VV=VARS(a.nome,a.un),temC=!!VV;
   d.classList.add('peq');
-  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div>${temC?`<p class="sub" style="margin:10px 0 4px">Corte</p><div id="ctS" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[['','Inteiro'],['meio','✂️ Cortado ao meio'],['4','✂️ Cortado em 4']].map(([k,t])=>`<button type="button" data-ct="${k}" aria-pressed="${k===''}" style="min-height:48px;${ctSt(k==='')}">${t}</button>`).join('')}</div>`:''}<details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
+  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div>${temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div id="ctS" style="display:grid;grid-template-columns:repeat(${VV.ops.length},1fr);gap:6px">${VV.ops.map(([k,t])=>`<button type="button" data-ct="${k}" aria-pressed="${k===''}" style="min-height:48px;${ctSt(k==='')}">${t}</button>`).join('')}</div>`:''}<details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
   const pinta=()=>{d.querySelector('#qv').textContent=qn;d.querySelectorAll('[data-qn]').forEach(b=>b.classList.toggle('on',+b.dataset.qn===qn));
     const pm=num(d.querySelector('#pm').value);
     d.querySelectorAll('[data-t]').forEach(b=>{const p=+b.dataset.p;b.innerHTML=`<b>${qn>1?qn+' × ':''}${b.dataset.t}</b><small>${pm>0&&pm!==p?`<s style="opacity:.6">${p?eur(qn*p):''}</s> ${eur(qn*pm)}`:p?eur(qn*p):'sem preço'}</small>`})};
