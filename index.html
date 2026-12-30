@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.8',VERSAO_DATA='25/12/2026';
+const VERSAO='8.9',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1189,13 +1189,17 @@ function descDlg(){
 const base=i=>String(i.nome).replace(/ \(1\/[24]\)$/,'');
 const frac=i=>i.tipo==='1/2'||i.tipo==='1/4'?i.tipo:'';
 const fv=t=>t==='1/2'?0.5:t==='1/4'?0.25:1;
-const cTx=i=>i&&i.corte==='meio'?'cortado ao meio':i&&i.corte==='4'?'cortado em 4':i&&i.corte==='palitos'?'palitos':''; // corte do leitão direito / batatas palitos
-const cIc=i=>i&&i.corte==='palitos'?'🍟':'✂️';
-const bc=i=>base(i)+(i&&i.corte==='palitos'?' palitos':cTx(i)?' - '+cTx(i):'');
+// variantes guardadas em i.corte: corte do leitão direito, batatas palitos, sabor dos rissóis
+const CORTES={meio:'cortado ao meio','4':'cortado em 4',palitos:'palitos',carne:'de carne',camarao:'de camarão',frango:'de frango',mistos:'mistos',bacalhau:'de bacalhau'};
+const SABOR=k=>['carne','camarao','frango','mistos','bacalhau'].includes(k);
+const cTx=i=>i&&i.corte&&CORTES[i.corte]||'';
+const cIc=i=>i&&i.corte==='palitos'?'🍟':i&&SABOR(i.corte)?'🥟':'✂️';
+const bc=i=>base(i)+(i&&(i.corte==='palitos'||SABOR(i.corte))?' '+cTx(i):cTx(i)?' - '+cTx(i):'');
 // variantes de um artigo: o leitão direito tem corte; as batatas podem ser palitos (por defeito sai sempre o normal)
 function VARS(nome,un){const n=norm(nome||'');
   if(/direito/.test(n)&&un!=='kg'&&un!=='dose')return{tit:'Corte',ops:[['','Inteiro'],['meio','✂️ Cortado ao meio'],['4','✂️ Cortado em 4']]};
   if(/^batata/.test(n))return{tit:'Tipo de batata',ops:[['','Batatas'],['palitos','🍟 Palitos']]};
+  if(/^risso/.test(n))return{tit:'Rissóis de',def:'carne',ops:[['carne','Carne'],['camarao','Camarão'],['frango','Frango'],['mistos','Mistos'],['bacalhau','Bacalhau']]};
   return null}
 const nm=i=>bc(i)+(i.nota?' ('+i.nota+')':'');
 const qtxt=i=>i.un==='kg'?qf(i.qtd)+(/(^|[^a-z])kg([^a-z]|$)/i.test(String(i.nome||''))?'':' kg'):(frac(i)?(i.qtd===1?frac(i):qf(i.qtd)+' x '+frac(i)):qf(i.qtd));
@@ -2396,7 +2400,7 @@ function txtCozinha(l,preco,porHora){
      else{if(t)L(P+t.slice(0,cp));if(sl)L(P+'\x04'+sl+'\x05')}}
     L(P+'-'.repeat(cp));
     const it=e.itens||[];if(!it.length)L(N+'(sem artigos)');
-    it.forEach(i=>{const q=ascii(qtxt(i));wr(DIR(base(i)),Math.max(6,cols-q.length-1)).forEach((x,k)=>L(B+(k?' '.repeat(q.length+1):q+' ')+x));if(cTx(i))L(B+' '.repeat(q.length+1)+'\x04 '+cTx(i).toUpperCase()+' \x05');if(i.nota)wr('* '+i.nota,cols-2).forEach(x=>L(N+'  '+x))});
+    it.forEach(i=>{const q=ascii(qtxt(i));wr(DIR(base(i)),Math.max(6,cols-q.length-1)).forEach((x,k)=>L(B+(k?' '.repeat(q.length+1):q+' ')+x));if(cTx(i))L(B+' '.repeat(q.length+1)+'\x04 '+ascii(cTx(i)).toUpperCase()+' \x05');if(i.nota)wr('* '+i.nota,cols-2).forEach(x=>L(N+'  '+x))});
     if(e.desc){L(N+'');wr('Nota: '+e.desc,cols).forEach(x=>L(N+x))}
     if(preco){L(P+'-'.repeat(cp));const t=ascii(eurP(tot(e)));L(B+'TOTAL'.padEnd(cols-t.length)+t)}
     return out.join('\n');
@@ -2972,12 +2976,12 @@ function editItemDlg(e,it){
   const d=document.getElementById('dlg'),a=S.art.find(x=>x.id===it.aid);
   const VV=VARS(base(it),it.un),temC=!!VV;
   const op=a?[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0):[];
-  let ct=it.corte||'',tp=it.tipo||'1';
+  let ct=it.corte||(VV&&VV.def)||'',tp=it.tipo||'1';
   d.classList.add('peq');
   const bt=(attr,k,t,on)=>`<button type="button" ${attr}="${k}" aria-pressed="${on}" style="min-height:48px;${ctSt(on)}">${t}</button>`;
   d.innerHTML=`<h2>✏️ ${esc(base(it))}</h2><p class="sub">${qf(it.qtd)} ${esc(it.un)} · ${eur(it.qtd*it.preco)}</p>`
    +(op.length>1?`<p class="sub" style="margin:10px 0 4px">Tamanho</p><div style="display:grid;grid-template-columns:repeat(${op.length},1fr);gap:6px">${op.map(o=>bt('data-tp',o[0],`<b>${o[0]}</b><br><small>${eur(o[1])}</small>`,o[0]===tp)).join('')}</div>`:'')
-   +(temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div style="display:grid;grid-template-columns:repeat(${VV.ops.length},1fr);gap:6px">${VV.ops.map(([k,t])=>bt('data-ct',k,t,k===ct)).join('')}</div>`:'')
+   +(temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div style="display:grid;grid-template-columns:repeat(${Math.min(VV.ops.length,3)},1fr);gap:6px">${VV.ops.map(([k,t])=>bt('data-ct',k,t,k===ct)).join('')}</div>`:'')
    +`<label style="margin-top:10px">📝 Anotação<input id="en" value="${esc(it.nota||'')}" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></label>`
    +`<div class="row" style="flex-wrap:wrap;margin-top:12px"><button type="button" class="ghost" id="cx">Cancelar</button><button type="button" class="ghost" id="pr">💶 Mudar preço</button><button type="button" class="pri" id="ok">✓ Guardar</button></div>`;
   d.showModal();
@@ -3009,9 +3013,9 @@ const ctSt=on=>on?'background:var(--pine);color:#fff;border:2px solid var(--pine
 function escolha(a){
   const d=document.getElementById('dlg'),op=[['1',a.preco],['1/2',a.preco2],['1/4',a.preco4]].filter(o=>o[1]>0);
   if(!op.length)op.push(['1',0]);
-  let qn=1,ct='';const VV=VARS(a.nome,a.un),temC=!!VV;
+  let qn=1;const VV=VARS(a.nome,a.un),temC=!!VV;let ct=VV&&VV.def||'';
   d.classList.add('peq');
-  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div>${temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div id="ctS" style="display:grid;grid-template-columns:repeat(${VV.ops.length},1fr);gap:6px">${VV.ops.map(([k,t])=>`<button type="button" data-ct="${k}" aria-pressed="${k===''}" style="min-height:48px;${ctSt(k==='')}">${t}</button>`).join('')}</div>`:''}<details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
+  d.innerHTML=`<h2>${esc(a.nome)}</h2><p class="sub">Quantas e de que tamanho?</p><div class="qsel"><button type="button" class="sq" id="qm" aria-label="Menos">−</button><b id="qv" aria-live="polite">1</b><button type="button" class="sq" id="qp" aria-label="Mais">+</button></div><div class="qrap">${[1,2,3,4,5,6,10,12].map(n=>`<button type="button" data-qn="${n}"${n===1?' class="on"':''}>${n}</button>`).join('')}</div><div class="esc" style="grid-template-columns:repeat(${op.length},1fr)">${op.map((o,k)=>`<button class="${k?'':'pri'}" data-t="${o[0]}" data-p="${o[1]||0}"><b>${o[0]}</b><small>${o[1]?eur(o[1]):'sem preço'}</small></button>`).join('')}</div>${temC?`<p class="sub" style="margin:10px 0 4px">${VV.tit}</p><div id="ctS" style="display:grid;grid-template-columns:repeat(${Math.min(VV.ops.length,3)},1fr);gap:6px">${VV.ops.map(([k,t])=>`<button type="button" data-ct="${k}" aria-pressed="${k===ct}" style="min-height:48px;${ctSt(k===ct)}">${t}</button>`).join('')}</div>`:''}<details class="nota"><summary>📝 Juntar anotação</summary><input id="en" placeholder="ex.: sem sal, bem passado" autocomplete="off" enterkeyhint="done"></details><details class="nota" id="pmD"><summary>✏️ Outro preço</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><input id="pm" inputmode="decimal" placeholder="ex.: 30" autocomplete="off" enterkeyhint="done" style="font-size:22px;font-weight:800;width:140px;text-align:right"><span class="sub">€ por ${a.un==='kg'?'kg':'unidade do tamanho escolhido'} · só nesta encomenda</span></div></details><div class="row"><button class="ghost" id="cx">Cancelar</button><button class="pri" id="cok">✓ Confirmar</button></div>`;
   const pinta=()=>{d.querySelector('#qv').textContent=qn;d.querySelectorAll('[data-qn]').forEach(b=>b.classList.toggle('on',+b.dataset.qn===qn));
     const pm=num(d.querySelector('#pm').value);
     d.querySelectorAll('[data-t]').forEach(b=>{const p=+b.dataset.p;b.innerHTML=`<b>${qn>1?qn+' × ':''}${b.dataset.t}</b><small>${pm>0&&pm!==p?`<s style="opacity:.6">${p?eur(qn*p):''}</s> ${eur(qn*pm)}`:p?eur(qn*p):'sem preço'}</small>`})};
