@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='8.9',VERSAO_DATA='25/12/2026';
+const VERSAO='9.0',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2120,6 +2120,7 @@ function opcoesDlg(i){
     if(ADMIN&&!paga&&!e.pagoAnt)bt+=`<button id="o-sn" style="${bs}">🪙 Sinal${sinalV(e)>0?' · já deu '+eur(sinalV(e)):''}</button>`;
     bt+=`<button id="o-ch" style="${bs}">${e.chegou?'↩︎ Desmarcar chegada':'🚶 Cliente chegou'}</button>${bC}${bF}`;
   }
+  if((e.itens||[]).length&&!emKit())bt+=`<button id="o-tp" style="${bs}${pst(e)==='pronta'?'':';background:var(--ok);color:#fff;border-color:var(--ok)'}">${pst(e)==='pronta'?'↩︎ Desmarcar pronta':'✅ Encomenda totalmente pronta'}</button>`;
   bt+=`<button id="o-ed" style="${bs}">${lim?'👁️ Ver / juntar artigos':'✏️ Editar'}</button>`;
   if(lim)bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
   if((e.itens||[]).length)bt+=`<button id="o-rp" style="${bs}">🖨️ Reimprimir pedido</button>`;
@@ -2135,6 +2136,10 @@ function opcoesDlg(i){
   const ch=d.querySelector('#o-ch');if(ch)ch.onclick=()=>{d.close();ACT.chegou(i)};
   d.querySelector('#o-ed').onclick=()=>{d.close();ACT.abrir(i)};
   const et=d.querySelector('#o-et');if(et)et.onclick=()=>etqDlg(i);
+  const tp_=d.querySelector('#o-tp');if(tp_)tp_.onclick=()=>{const e2=S.enc.find(x=>x.id===i);if(!e2)return; // marca forno e cozinha como prontos de uma vez
+    if(pst(e2)==='pronta'){delete e2.fornoOk;delete e2.fornoOkEm;delete e2.pronta;delete e2.prontaEm;logA('Desmarcou pronta: '+(e2.cliente||'')+(e2.num?' (Nº '+e2.num+')':''))}
+    else{const t=Date.now();if(temLeitao(e2)&&!e2.fornoOk){e2.fornoOk=true;e2.fornoOkEm=t}if(temCoz(e2)&&!e2.pronta){e2.pronta=true;e2.prontaEm=t}logA('Marcou totalmente pronta: '+(e2.cliente||'')+(e2.num?' (Nº '+e2.num+')':''))}
+    commit();d.close()};
   const rp=d.querySelector('#o-rp');if(rp)rp.onclick=()=>{const e2=S.enc.find(x=>x.id===i);if(!e2)return; // volta a imprimir o pedido de cozinha (o mesmo talão de quando se guardou)
     if(TXTOK()){rp.disabled=true;rp.textContent='A enviar…';imprimirTipo(txtCozinha([e2],false,false),true,'nova').then(ok=>{d.close();logA('Reimprimiu o pedido de '+(e2.cliente||'')+(e2.num?' (Nº '+e2.num+')':''));aviso=ok===false?'⚠️ O pedido não foi impresso.':'🖨️ Pedido reimpresso.';render()})}
     else{open=i;d.close();pedidoDlg()}};
