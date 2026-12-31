@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='9.1',VERSAO_DATA='25/12/2026';
+const VERSAO='9.2',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -1153,7 +1153,7 @@ function gerirHora(){
   d.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmar';return}const h=b.dataset.h;if(HORAS.includes(h))S.hrOff.push(h);else S.hr=S.hr.filter(x=>x!==h);if(fh===h)fh='';save();gerirHora()});
 }
 const itLeit=i=>{const a=S.art.find(x=>x.id===i.aid);return a?norm(a.grupo).startsWith('leit'):norm(i.nome).includes('leit')};
-const temLeitao=e=>(e.itens||[]).some(itLeit);
+const temLeitao=e=>e._temL!=null?e._temL:(e.itens||[]).some(itLeit); // _temL: cópia filtrada ('só o que falta sair') guarda se a encomenda tinha leitão
 const temCoz=e=>!(e.itens||[]).length||(e.itens||[]).some(i=>!itLeit(i));
 function pst(e){const L=temLeitao(e),C=temCoz(e);if(L&&C)return e.pronta&&e.fornoOk?'pronta':e.pronta?'coz':e.fornoOk?'forno':'';if(L)return e.fornoOk?'pronta':'';return e.pronta?'pronta':''}
 const prontoEm=e=>{const L=temLeitao(e),C=temCoz(e);return L&&C?Math.max(e.prontaEm||0,e.fornoOkEm||0):L?(e.fornoOkEm||0):(e.prontaEm||0)};
@@ -1502,19 +1502,23 @@ function listaDlg(modo){
   const x=fd&&l.find(e=>e.data===fd),tit=[x?((x.ocn?x.ocn+' - ':'')+fmtD(fd)):'',fh&&fh!=='__sem'?'Hora '+fh:'',fl==='com'?'Com leitão':fl==='sem'?'Sem leitão':''].filter(Boolean).join(' / ');
   const imp=modo==='imp',d=document.getElementById('dlg');
   const ck=(id,t)=>`<label style="display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink);font-size:16px"><input type="checkbox" id="${id}" style="width:22px;height:22px;margin:0;accent-color:var(--pine)">${t}</label>`;
-  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tb">Folha A4 (tabela por horas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx" hidden>📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
+  d.innerHTML=`<h2>${imp?'Imprimir / PDF':'Lista em PDF'}</h2><p class="sub">${l.length} encomenda${l.length===1?'':'s'}, pela ordem do ecrã (${ord==='az'?'A–Z':'horário'}), com os artigos pedidos${l.some(e=>e.num)?' e os números':''}.</p><label>Formato<select id="fm"><option value="a4">Folha A4 (3 colunas)</option><option value="tb">Folha A4 (tabela por horas)</option><option value="tl">🧾 Talão 80 mm (encomendas seguidas)</option></select></label>${ck('pp','Incluir preços e totais')}${ck('ph','Separar por hora (A4: uma página por hora; talão: faixa por hora)')}${ck('pf','🔥 Só o que falta sair (forno e cozinha)')}<p class="sub" id="pm">${imp?'Se a janela de impressão não abrir, toque em Guardar PDF e imprima a partir do ficheiro.':''}</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="cx">Cancelar</button><button id="tx" hidden>📋 Texto</button><button id="go">Guardar PDF</button>${imp?'<button class="pri" id="bt">🖨️ Imprimir</button>':''}</div>`;
   d.showModal();
   d.querySelector('#cx').onclick=()=>d.close();
   const m=d.querySelector('#pm'),tl2=()=>d.querySelector('#fm').value==='tl';
-  const mk=()=>{const p=d.querySelector('#pp').checked,h=d.querySelector('#ph').checked,f=d.querySelector('#fm').value;if(f[0]==='e')return pdfEtiq(l,f,p);if(f==='tb')return pdfTabela(l,p,tit,h);return tl2()?pdfTalao(l,p,tit,h):pdfLista(l,p,tit,h)};
-  d.querySelector('#tx').onclick=()=>{const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;textoDlg(c=>txtLista(l,pp,tit,ph,c),()=>listaDlg(modo),'talao-texto-'+(fd||hoje())+'.txt')};
+  // só o que falta sair: tira as encomendas prontas e, em cada uma, o leitão já saído do forno e o que a cozinha já deu
+  const fx=()=>d.querySelector('#pf').checked;
+  const lf=()=>fx()?l.filter(e=>pst(e)!=='pronta').map(e=>({...e,_temL:temLeitao(e),itens:(e.itens||[]).filter(i=>itLeit(i)?!e.fornoOk:!e.pronta)})).filter(e=>e.itens.length):l;
+  const tf=()=>fx()?[tit,'Só o que falta sair'].filter(Boolean).join(' / '):tit;
+  const mk=()=>{const p=d.querySelector('#pp').checked,h=d.querySelector('#ph').checked,f=d.querySelector('#fm').value;const L2=lf(),T2=tf();if(!L2.length)return 'vazio';if(f[0]==='e')return pdfEtiq(L2,f,p);if(f==='tb')return pdfTabela(L2,p,T2,h);return tl2()?pdfTalao(L2,p,T2,h):pdfLista(L2,p,T2,h)};
+  d.querySelector('#tx').onclick=()=>{const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;textoDlg(c=>txtLista(lf(),pp,tf(),ph,c),()=>listaDlg(modo),'talao-texto-'+(fd||hoje())+'.txt')};
   d.querySelector('#go').onclick=async()=>{m.textContent='A criar o PDF…';
     try{const dl=window.claude&&await claude.use('downloads');if(!dl){m.textContent='Guardar ficheiros não está disponível aqui.';return}
-      const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
+      const doc=mk();if(doc==='vazio'){m.textContent='Já saiu tudo: não falta nada para sair.';return}if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
       await dl.save({filename:(d.querySelector('#fm').value[0]==='e'?'etiquetas-':tl2()?'talao-':d.querySelector('#fm').value==='tb'?'pedidos-tabela-':'pedidos-cozinha-')+(fd||hoje())+'.pdf',data:doc.output('blob')});m.textContent='PDF guardado.'}
     catch(err){m.textContent=err&&err.code==='declined'?'Cancelado.':'Não foi possível guardar o PDF.'}};
-  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()&&tl2()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked;d.close();imprimirTipo(txtCozinha(l,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
-    const doc=mk();if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
+  if(imp)d.querySelector('#bt').onclick=async()=>{if(TXTOK()&&tl2()){const pp=d.querySelector('#pp').checked,ph=d.querySelector('#ph').checked,L2=lf();if(!L2.length){m.textContent='Já saiu tudo: não falta nada para sair.';return}d.close();imprimirTipo(txtCozinha(L2,pp,ph),true,'lista');return}m.textContent='A preparar a impressão…';
+    const doc=mk();if(doc==='vazio'){m.textContent='Já saiu tudo: não falta nada para sair.';return}if(!doc){m.textContent='Não foi possível criar o PDF. Tente de novo.';return}
     const ok=await imprimirDoc(doc);
     m.textContent=ok?(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)?'No ecrã que abriu, toque em Imprimir. Se nada abrir, toque em Guardar PDF.':'A abrir a impressão… Se nada abrir, toque em Guardar PDF e imprima a partir do ficheiro.'):'Não foi possível abrir a impressão aqui. Toque em Guardar PDF e imprima a partir do ficheiro.'};
 }
