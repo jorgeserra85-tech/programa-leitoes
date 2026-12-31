@@ -1029,7 +1029,7 @@ function pinsDlg(){
     try{PINH=n.H;PINB=n.B;PINR=n.R;PINC=n.C;PINF=n.F;await gravarPins()}catch(e){fe.textContent='Não foi possível guardar.';return}
     d.close();render()};
 }
-const VERSAO='9.0',VERSAO_DATA='25/12/2026';
+const VERSAO='9.1',VERSAO_DATA='25/12/2026';
 function vInicio(){
   const dia=S.diaTrab?diaLbl2(S.diaTrab):'';
   const b=m=>`<button class="pri tile mt-${m}" data-a="entrar" data-i="${m}"><span class="ti">${MI[m]}</span><span class="tt">${MN[m]}</span><small>${MD[m]}</small></button>`;
@@ -2114,9 +2114,9 @@ function opcoesDlg(i){
   let bt='';
   if(!lim){
     if(paga){if(ADMIN)bt+=`<button class="pri half" id="o-pg" style="${bs}">↩︎ Voltar a pendente</button>`}
-    else bt+=`<button class="pri half" id="o-pg" style="${bs}">${e.pagoAnt?'📦 Marcar entregue':'💶 Pagar'}</button>`;
+    else bt+=`<button class="pri half" id="o-pg" style="${bs}">${e.pagoAnt?'📦 Marcar entregue':'💶 Pagar · '+eur(porPagar(e))}</button>`;
     bt+=`<button class="ctab" id="o-ct" style="${bs}">🧾 Conta</button>`;
-    if(ADMIN&&!paga)bt+=`<button id="o-pa" style="${bs}">${e.pagoAnt?'↩︎ Anular pagamento antecipado':'💶 Pagamento antecipado'}</button>`;
+    if(ADMIN&&!paga)bt+=`<button id="o-pa" style="${bs}">${e.pagoAnt?'↩︎ Anular pagamento antecipado':'💶 Pagamento antecipado · '+eur(porPagar(e))}</button>`;
     if(ADMIN&&!paga&&!e.pagoAnt)bt+=`<button id="o-sn" style="${bs}">🪙 Sinal${sinalV(e)>0?' · já deu '+eur(sinalV(e)):''}</button>`;
     bt+=`<button id="o-ch" style="${bs}">${e.chegou?'↩︎ Desmarcar chegada':'🚶 Cliente chegou'}</button>${bC}${bF}`;
   }
